@@ -1,545 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Independent Marine & Cargo Surveys | BuYa Inspection</title><style>*{box-sizing:border-box}
+:root{--ink:#071928;--gold:#e7c183;--line:#ffffff27;--muted:#b8c9d5;--pad:max(5vw,(100vw - 1280px)/2);color-scheme:dark}
+body{margin:0;background:var(--ink);color:#fbfaf6;font:16px/1.58 Arial,sans-serif}
+a{color:inherit;text-decoration:none}a:hover,summary:hover,nav [aria-current],em,small,.tel{color:var(--gold)}
+header,footer,.flex,nav,.brand{display:flex;align-items:center;gap:clamp(16px,2vw,36px);flex-wrap:wrap}
+header,footer{padding:18px var(--pad);border-bottom:1px solid var(--line);justify-content:space-between}
+.brand{font: bold 22px Georgia;letter-spacing:3px;gap:9px}
+.brand img{width:64px;height:58px;object-fit:contain}
+.brand i{display:block;font:10px Arial;letter-spacing:2.5px;color:var(--gold);margin-top:3px}
+nav,footer{font-size:14px}nav a{padding:8px 0}nav [aria-current]{box-shadow:0 1px var(--gold)}
+.btn,button{display:inline-block;background:var(--gold);color:#071928;padding:14px 22px;font:600 14px/1.3 Arial;border:1px solid var(--gold);cursor:pointer;border-radius:3px}
+.btn:hover,button:hover{background:#f9dca7;color:#071928}nav .btn{padding:11px 16px}header button{display:none}
+section,.hero{padding:clamp(44px,6vw,94px) var(--pad)}
+.hero{background:linear-gradient(90deg,#061624 3%,#061624ed 28%,#06162477 56%,#06162409 86%),linear-gradient(0deg,#07192888,transparent 50%),url(images/hero.jpg) right 52% / 78% auto no-repeat;min-height:540px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+h1,h2,h3{font:normal clamp(44px,5.8vw,92px)/1.04 Georgia,serif;letter-spacing:-.035em;margin:20px 0}
+h2{font-size:clamp(34px,4vw,60px)}h3{font-size:26px;letter-spacing:-.015em;margin:8px 0}
+small{font:bold 11px/1.6 Arial;letter-spacing:2px;text-transform:uppercase}
+small:before{content:"";width:28px;height:1px;background:currentColor;display:inline-block;vertical-align:middle;margin-right:12px}
+p{color:var(--muted);max-width:67ch;margin:10px 0 22px}.hero p{max-width:490px;color:#e2e9ef;font-size:18px;margin-bottom:32px}
+.flex{justify-content:space-between}.hero .flex{justify-content:start}
+.strip{padding:24px var(--pad);border-block:1px solid var(--line);font:20px Georgia;color:#f2dfbf}
+.grid,.two,.crew{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:32px}
+.two{grid-template-columns:1fr 1fr;gap:5vw}.crew{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+article,figure{margin:0;min-width:0;overflow-wrap:anywhere}
+.grid article,.crew article,details{padding:24px 0;border-top:1px solid #e7c18370}
+figure img,.wide{display:block;width:100%;aspect-ratio:1.47;object-fit:cover;border-radius:4px}
+figure a{display:block;overflow:hidden}figure img{transition:transform .4s}figure a:hover img{transform:scale(1.035)}
+figcaption{padding:16px 0;font:23px Georgia}figcaption p{font:15px/1.5 Arial;margin:6px 0}
+.crew article{background:#10283c;padding:32px 12px;text-align:center;border-radius:6px}
+.crew img,.crew span{display:grid;place-items:center;width:110px;height:110px;margin:auto auto 18px;border:1px solid var(--gold);padding:4px;object-fit:cover;border-radius:50%;color:var(--gold);font:32px Georgia}
+.crew h3{font:600 19px Arial}.crew p{font-size:15px;margin:8px 0}
+.tint{background:#102739}.paper{background:#f5f2ea;color:#0b2336}.paper p{color:#435764}.paper small,.paper a{color:#815e28}
+footer{border-top:1px solid var(--line);padding-block:36px;color:#d3dfeb}
+summary{cursor:pointer;font:24px Georgia}
+form{display:grid;gap:14px}input,select,textarea{display:block;width:100%;margin-top:6px;padding:14px;border:1px solid #637585;border-radius:3px;background:#091c2d;color:white;font:16px Arial}
+dialog{background:#081825;color:white;border:1px solid var(--line);width:min(1000px,95vw)}dialog::backdrop{background:#020a11ed}dialog img{width:100%;max-height:70vh;object-fit:contain}
+@media(max-width:1080px){header button{display:block}nav{width:100%;display:grid;grid-template-columns:1fr 1fr}.js nav:not(.open){display:none}.hero{background-size:auto,auto,cover}.crew{grid-template-columns:1fr 1fr}}
+@media(max-width:740px){.grid,.two{grid-template-columns:1fr}.hero{background:linear-gradient(0deg,#071928 2%,#071928ec 41%,#07192800 100%),url(images/hero.jpg) center top / 100% auto no-repeat;padding-top:43vw;min-height:auto}.hero p{font-size:16px}.strip{font-size:17px;gap:18px}.crew{grid-template-columns:1fr}.crew article{text-align:left;padding:18px}.crew span,.crew img{float:left;width:70px;height:70px;margin:0 14px 0 0;font-size:22px}.crew h3{font-size:17px}header{padding-block:12px}.brand img{width:50px;height:46px}h1{font-size:clamp(37px,9.5vw,58px)}footer{flex-direction:column;align-items:start}}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="BuYa Inspection - Independent Marine Survey, Cargo Inspection and P&I Support Services in Türkiye.">
-<meta name="theme-color" content="#071522">
-<title>BuYa Inspection | Independent Marine Survey & P&I Support</title>
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-<style>
-:root {
- --navy:#071522;
- --navy2:#10283b;
- --navy3:#17364c;
- --gold:#c5a46d;
- --gold-light:#e5d0a8;
- --white:#fff;
- --muted:#aebbc5;
- --light:#f4f6f7;
- --text:#172a39;
+/* galleryLayout */
+@media(min-width:741px){.gallery{grid-template-columns:repeat(12,minmax(0,1fr))}.gallery figure{grid-column:span 4}.gallery figure:nth-child(1){grid-column:span 5}.gallery figure:nth-child(2){grid-column:span 7}.gallery figure:nth-child(-n+2) img{height:clamp(340px,34vw,490px);aspect-ratio:auto}.gallery figure:nth-child(1) img{object-position:50% 38%}}
+figure img[src*="hatch"]{object-position:50% 40%}
+dialog button{float:right;margin-bottom:12px}dialog p{margin:10px auto;text-align:center}
+@media(min-width:1081px) and (max-width:1200px){nav{gap:14px}}
+</style></head>
+<body><header><a class="brand" href="index.html"><img src="images/buya-logo.webp" alt=""><span>BUYA<i>INSPECTION</i></span></a><button aria-controls="links" aria-expanded="false">Menu ☰</button><nav id="links"><a href="index.html" aria-current="page">Home</a><a href="about.html">About</a><a href="services.html">Services</a><a href="operations.html">Operations</a><a href="team.html">Our Team</a><a href="locations.html">Locations</a><a href="contact.html">Contact</a><a href="quote.html" class="btn">Request a Survey</a></nav></header><main><div class="hero"><small>Gemlik &nbsp; / &nbsp; Türkiye</small><h1>Independent marine<br><em>&amp; cargo surveys</em></h1><p>On-site inspections and reporting for shipowners, charterers and P&amp;I clubs across Turkish ports.</p><div class="flex"><a class="btn" href="quote.html">Request a Survey &nbsp; ↗</a><a href="operations.html">View operations &nbsp; →</a></div></div>
+<div class="flex strip"><a href="services.html">Cargo surveys ↗</a><a href="services.html">Vessel surveys ↗</a><a href="services.html">P&amp;I support ↗</a><a href="locations.html">Port coverage ↗</a></div>
+<section class="paper"><small>Field photography</small><div class="flex"><h2>In the field</h2><a href="operations.html">All operations →</a></div><div class="grid"><figure><a href="operations.html"><img loading="lazy" src="buya-stowage.jpg" alt="Steel coil stowage"></a><figcaption>Steel coil stowage</figcaption></figure><figure><a href="operations.html"><img loading="lazy" src="buya-hatch.jpg" alt="Ultrasonic hatch cover testing"></a><figcaption>Ultrasonic hatch cover testing</figcaption></figure><figure><a href="operations.html"><img loading="lazy" src="buya-hold.jpg" alt="Cargo hold inspection"></a><figcaption>Cargo hold inspection</figcaption></figure></div></section>
+<section><small>From appointment to report</small><div class="grid"><article><h3>01 &nbsp; Appointment</h3><p>Share the vessel, port, ETA and scope. We confirm attendance and fees.</p></article><article><h3>02 &nbsp; Attendance</h3><p>Our surveyor inspects the vessel or cargo and records findings with photographs and field notes.</p></article><article><h3>03 &nbsp; Reporting</h3><p>Receive a survey report with observations and supporting records for your file.</p></article></div><a class="tel" href="team.html">Meet our team →</a></section>
+<section class="tint flex"><h2>Planning a port call?</h2><a class="btn" href="quote.html">Request a Survey &nbsp; ↗</a></section></main><footer>© 2026 BuYa Inspection &nbsp; / &nbsp; Gemlik, Türkiye <a href="mailto:info@buyainspection.com">info@buyainspection.com</a> <a href="tel:+905306432018">+90 530 643 2018</a><a href="locations.html">Port coverage ↗</a></footer><script>document.documentElement.classList.add('js')
+const menu=document.querySelector('header button'),nav=document.querySelector('nav')
+menu.onclick=()=>menu.setAttribute('aria-expanded',nav.classList.toggle('open'))
+const dialog=document.querySelector('dialog')
+if(dialog){
+ document.querySelectorAll('figure a').forEach(a=>a.onclick=e=>{
+ if(!dialog.showModal)return
+ e.preventDefault()
+ dialog.querySelector('img').src=a.href
+ dialog.querySelector('img').alt=a.firstElementChild.alt
+ dialog.querySelector('p').textContent=a.parentNode.querySelector('figcaption').innerText
+ dialog.showModal()
+ })
+ dialog.querySelector('button').onclick=()=>dialog.close()
 }
-
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{font-family:'DM Sans',sans-serif;color:var(--text);background:#fff}
-a{text-decoration:none;color:inherit}
-button{font:inherit}
-.container{width:min(1160px,88%);margin:auto}
-
-/* HEADER */
-.header{
- position:sticky;top:0;z-index:1000;
- background:#061522;
- border-bottom:1px solid rgba(197,164,109,.3);
- box-shadow:0 8px 30px rgba(0,0,0,.16);
+const form=document.querySelector('form')
+if(form)form.onsubmit=e=>{
+ e.preventDefault()
+ let data=new FormData(form),text=Array.from(data,([k,v])=>v.trim()?k+' – '+v.trim():'').filter(Boolean).join('\n')
+ let dest='mailto:info@buyainspection.com?subject='+encodeURIComponent(data.has('Vessel')?'Survey request | '+data.get('Vessel')+' | '+data.get('Port'):'Enquiry | '+data.get('Name'))+'&body='+encodeURIComponent(text)
+ document.querySelector('#draft').hidden=false
+ document.querySelector('#copy').value=text
+ if(dest.length<1900)location.href=dest
+ document.querySelector('#copy').select()
 }
-.header-inner{
- min-height:100px;
- display:flex;align-items:center;justify-content:space-between;
- width:min(1280px,92%);margin:auto;
-}
-.brand{display:flex;align-items:center;gap:15px}
-.logo{width:88px;height:88px;object-fit:contain}
-.brand-name{color:white;font-family:Manrope,sans-serif;font-weight:800;letter-spacing:2px;font-size:18px}
-.brand-sub{display:block;color:var(--gold);font-size:9px;letter-spacing:3px;margin-top:4px}
-.nav{display:flex;align-items:center;gap:27px}
-.nav a{
- color:#e5eaf0;font-size:11px;font-weight:700;
- letter-spacing:1px;text-transform:uppercase;transition:.25s
-}
-.nav a:hover{color:var(--gold)}
-.nav .nav-cta{
- background:var(--gold);color:var(--navy);
- padding:15px 20px
-}
-.nav .nav-cta:hover{background:var(--gold-light);color:var(--navy)}
-.menu-toggle{
- display:none;background:none;border:1px solid rgba(255,255,255,.3);
- color:white;padding:8px 12px;font-size:23px;cursor:pointer
-}
-
-/* HERO */
-.hero{
- min-height:690px;
- display:flex;align-items:center;position:relative;
- color:white;overflow:hidden;
- background:
- linear-gradient(90deg,rgba(3,15,25,.96) 0%,rgba(3,15,25,.78) 48%,rgba(3,15,25,.22) 100%),
- url("images/hero.jpg") center/cover no-repeat;
-}
-.hero:after{
- content:"";position:absolute;left:0;bottom:0;width:100%;height:4px;
- background:linear-gradient(90deg,var(--gold),transparent 75%)
-}
-.hero-content{position:relative;z-index:2;padding:100px 0;max-width:790px}
-.eyebrow{
- color:var(--gold-light);font-size:11px;font-weight:700;
- letter-spacing:4px;margin-bottom:28px
-}
-.hero h1{
- font-family:Manrope,sans-serif;font-size:clamp(43px,6vw,76px);
- line-height:1.08;letter-spacing:-2.5px;font-weight:700
-}
-.hero h1 span{color:var(--gold-light)}
-.hero-description{
- max-width:620px;color:#d0d9df;font-size:16px;
- line-height:1.9;margin:28px 0 35px
-}
-.hero-actions{display:flex;gap:14px;flex-wrap:wrap}
-.btn{
- display:inline-flex;align-items:center;justify-content:center;
- min-height:52px;padding:0 25px;
- background:var(--gold);color:var(--navy);
- font-size:11px;font-weight:800;letter-spacing:1.2px;
- transition:.25s;border:1px solid var(--gold)
-}
-.btn:hover{background:var(--gold-light);transform:translateY(-2px)}
-.btn-outline{background:transparent;color:white;border-color:rgba(255,255,255,.55)}
-.btn-outline:hover{background:white;color:var(--navy)}
-.hero-note{
- margin-top:65px;padding-top:22px;
- border-top:1px solid rgba(255,255,255,.2);
- display:flex;gap:35px;flex-wrap:wrap
-}
-.hero-note span{font-size:11px;color:#d2dce3;letter-spacing:.8px}
-.hero-note strong{color:var(--gold-light);margin-right:7px}
-
-/* TRUST */
-.trust{
- background:var(--navy);color:white;
- border-bottom:1px solid rgba(197,164,109,.25)
-}
-.trust-grid{display:grid;grid-template-columns:repeat(3,1fr)}
-.trust-item{padding:29px 25px;border-right:1px solid rgba(255,255,255,.12)}
-.trust-item:first-child{padding-left:0}
-.trust-item:last-child{border:0}
-.trust-item strong{
- display:block;color:var(--gold-light);font-family:Manrope,sans-serif;
- font-size:13px;letter-spacing:.8px;margin-bottom:7px
-}
-.trust-item span{font-size:12px;color:#aebbc5}
-
-/* INTRO */
-.section{padding:105px 0}
-.intro-grid{display:grid;grid-template-columns:1fr 1fr;gap:75px;align-items:center}
-.label{
- color:#a27d45;font-size:10px;font-weight:800;
- letter-spacing:3px;margin-bottom:18px
-}
-.heading{
- font-family:Manrope,sans-serif;font-size:clamp(30px,4vw,46px);
- line-height:1.2;color:var(--navy);letter-spacing:-1px
-}
-.body-copy{font-size:14px;line-height:2;color:#667783;margin-top:22px}
-.intro-image{
- min-height:450px;position:relative;
- background:url("images/service1.jpg") center/cover no-repeat
-}
-.intro-image:before{
- content:"";position:absolute;inset:18px -18px -18px 18px;
- border:1px solid var(--gold);z-index:-1
-}
-.image-caption{
- position:absolute;left:0;bottom:0;background:var(--navy);
- color:white;padding:19px 25px;font-size:11px;letter-spacing:1px
-}
-.image-caption strong{color:var(--gold-light)}
-
-/* SERVICES */
-.services{background:var(--light)}
-.section-top{max-width:700px;margin-bottom:45px}
-.section-top .body-copy{max-width:620px}
-.service-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
-.service-card{
- background:white;transition:.3s;border:1px solid #e7ebee;
- position:relative;overflow:hidden
-}
-.service-card:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(7,21,34,.1)}
-.service-card img{width:100%;height:225px;object-fit:cover;display:block}
-.service-content{padding:28px}
-.service-number{font-size:10px;color:#a27d45;letter-spacing:2px;font-weight:800}
-.service-card h3{
- font-family:Manrope,sans-serif;color:var(--navy);
- font-size:19px;margin:13px 0
-}
-.service-card p{font-size:13px;line-height:1.85;color:#74828c}
-.service-link{
- display:inline-block;margin-top:22px;color:#9b7948;
- font-size:10px;font-weight:800;letter-spacing:1.3px
-}
-
-/* CAPABILITIES */
-.capabilities{background:var(--navy);color:white;position:relative;overflow:hidden}
-.capabilities:after{
- content:"BUYA";position:absolute;right:-35px;bottom:-90px;
- font-family:Manrope,sans-serif;font-size:230px;font-weight:800;
- color:rgba(255,255,255,.025);pointer-events:none
-}
-.capabilities .heading{color:white}
-.capabilities .body-copy{color:#b5c2cb;max-width:700px}
-.capability-grid{
- display:grid;grid-template-columns:repeat(4,1fr);
- margin-top:48px;position:relative;z-index:1
-}
-.capability{
- padding:22px 12px;border-top:1px solid rgba(255,255,255,.17);
- color:#e1e8ed;font-size:12px
-}
-.capability span{color:var(--gold);margin-right:10px}
-
-/* APPROACH */
-.approach-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:35px;margin-top:45px}
-.approach-card{border-top:2px solid var(--gold);padding-top:23px}
-.approach-card .number{font-size:12px;color:#a27d45;letter-spacing:2px;font-weight:800}
-.approach-card h3{font-family:Manrope,sans-serif;color:var(--navy);font-size:18px;margin:15px 0}
-.approach-card p{font-size:13px;color:#71808b;line-height:1.9}
-
-/* COVERAGE */
-.coverage{background:#f4f6f7}
-.coverage-box{
- margin-top:35px;padding:42px;background:white;
- border-left:3px solid var(--gold)
-}
-.coverage-box h3{font-family:Manrope,sans-serif;color:var(--navy);font-size:23px}
-.coverage-box p{font-size:14px;color:#71808b;line-height:1.9;margin-top:13px;max-width:800px}
-.tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:25px}
-.tags span{
- padding:11px 16px;border:1px solid #dce2e6;
- font-size:11px;font-weight:700;color:var(--navy);background:#fff
-}
-
-/* CONTACT */
-.contact-band{
- background:linear-gradient(110deg,#0a2032,#173c55);
- color:white;padding:75px 0
-}
-.contact-inner{display:flex;justify-content:space-between;align-items:center;gap:35px}
-.contact-inner h2{
- font-family:Manrope,sans-serif;font-size:clamp(27px,3.5vw,39px);
- max-width:700px;line-height:1.25
-}
-.contact-inner p{font-size:13px;color:#bdc9d1;margin-top:14px}
-
-/* FOOTER */
-.footer{background:#040e17;color:white;padding:65px 0 25px}
-.footer-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:60px}
-.footer-brand{display:flex;align-items:center;gap:16px;margin-bottom:20px}
-.footer-logo{width:95px;height:95px;object-fit:contain}
-.footer-brand-name{font-family:Manrope,sans-serif;font-size:17px;font-weight:800;letter-spacing:2px}
-.footer-brand-name small{display:block;color:var(--gold);font-size:9px;letter-spacing:3px;margin-top:5px}
-.footer-description{font-size:12px;color:#9eabb5;line-height:1.9;max-width:340px}
-.footer h4{font-size:11px;color:var(--gold-light);letter-spacing:2px;margin:12px 0 22px}
-.footer a,.footer p{display:block;color:#aab6bf;font-size:12px;margin:13px 0;line-height:1.7}
-.footer a:hover{color:var(--gold-light)}
-.footer-bottom{
- border-top:1px solid rgba(255,255,255,.12);
- margin-top:45px;padding-top:22px;
- color:#778894;font-size:10px;letter-spacing:.5px
-}
-
-/* MOBILE */
-@media(max-width:950px){
- .menu-toggle{display:block}
- .header-inner{min-height:85px}
- .logo{width:72px;height:72px}
- .nav{
-  display:none;position:absolute;top:85px;left:0;width:100%;
-  background:#071522;padding:18px 6% 25px;
-  flex-direction:column;align-items:stretch;gap:0;
-  border-top:1px solid rgba(197,164,109,.25)
- }
- .nav.open{display:flex}
- .nav a{padding:15px 0;border-bottom:1px solid rgba(255,255,255,.1)}
- .nav .nav-cta{text-align:center;margin-top:15px}
- .intro-grid{grid-template-columns:1fr;gap:50px}
- .service-grid{grid-template-columns:1fr 1fr}
- .capability-grid{grid-template-columns:1fr 1fr}
- .footer-grid{grid-template-columns:1fr 1fr}
-}
-@media(max-width:600px){
- .container{width:88%}
- .hero{min-height:650px;background-position:60% center}
- .hero-content{padding:75px 0}
- .hero h1{font-size:43px;letter-spacing:-1.5px}
- .hero-description{font-size:14px}
- .hero-note{gap:15px;margin-top:45px}
- .trust-grid{grid-template-columns:1fr}
- .trust-item,.trust-item:first-child{padding:20px 0;border-right:0;border-bottom:1px solid rgba(255,255,255,.12)}
- .section{padding:75px 0}
- .intro-image{min-height:300px}
- .service-grid{grid-template-columns:1fr}
- .capability-grid{grid-template-columns:1fr}
- .approach-grid{grid-template-columns:1fr;gap:28px}
- .coverage-box{padding:25px}
- .contact-inner{flex-direction:column;align-items:flex-start}
- .footer-grid{grid-template-columns:1fr;gap:25px}
- .footer-logo{width:82px;height:82px}
-}
-</style>
-</head>
-
-<body>
-
-<header class="header">
- <div class="header-inner">
-  <a class="brand" href="index.html">
-   <img src="images/buya-logo.webp" class="logo" alt="BuYa Inspection Logo">
-   <span class="brand-name">BUYA <span class="brand-sub">INSPECTION</span></span>
-  </a>
-
-  <button class="menu-toggle" aria-label="Open navigation" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
-
-  <nav class="nav">
-   <a href="index.html">Home</a>
-   <a href="about.html">About</a>
-   <a href="services.html">Services</a>
-   <a href="team.html">Our Team</a>
-<a href="locations.html">Locations</a>
-   <a href="contact.html">Contact</a>
-   <a href="quote.html" class="nav-cta">Request a Survey</a>
-  </nav>
- </div>
-</header>
-
-<main>
-
-<section class="hero">
- <div class="container">
-  <div class="hero-content">
-   <div class="eyebrow">INDEPENDENT MARINE SURVEYING · TÜRKİYE</div>
-   <h1>Independent Insight.<br><span>Confidence at Sea.</span></h1>
-   <p class="hero-description">
-    Independent marine surveying and inspection services supporting shipowners, P&I interests and maritime operators throughout Türkiye.
-   </p>
-   <div class="hero-actions">
-    <a href="quote.html" class="btn">REQUEST A SURVEY →</a>
-    <a href="services.html" class="btn btn-outline">EXPLORE OUR SERVICES</a>
-   </div>
-   <div class="hero-note">
-    <span><strong>01</strong> Independent Approach</span>
-    <span><strong>02</strong> Portside Attendance</span>
-    <span><strong>03</strong> Clear Reporting</span>
-   </div>
-  </div>
- </div>
-</section>
-
-<section class="trust">
- <div class="container trust-grid">
-  <div class="trust-item">
-   <strong>Independent Surveying</strong>
-   <span>Objective observations and factual reporting.</span>
-  </div>
-  <div class="trust-item">
-   <strong>Operational Coordination</strong>
-   <span>Attendance arranged around port operations.</span>
-  </div>
-  <div class="trust-item">
-   <strong>Türkiye Port Coverage</strong>
-   <span>Survey coordination across major Turkish ports.</span>
-  </div>
- </div>
-</section>
-
-<section class="section">
- <div class="container intro-grid">
-  <div>
-   <div class="label">ABOUT BUYA INSPECTION</div>
-   <h2 class="heading">Professional Attention to Every Detail That Matters.</h2>
-   <p class="body-copy">
-    BuYa Inspection provides independent marine survey and cargo inspection services with a focus on careful attendance, factual observations and clear reporting.
-   </p>
-   <p class="body-copy">
-    We support maritime stakeholders throughout vessel and cargo operations, helping document conditions and relevant findings with a disciplined survey approach.
-   </p>
-   <p class="body-copy">
-    From pre-loading attendance to draft surveys and ultrasonic hatch cover testing, our work is guided by professionalism, consistency and dependable communication.
-   </p>
-   <a href="about.html" class="service-link">DISCOVER BUYA →</a>
-  </div>
-  <div class="intro-image">
-   <div class="image-caption"><strong>BUYA INSPECTION</strong> · MARINE SURVEY SERVICES</div>
-  </div>
- </div>
-</section>
-
-<section class="section services">
- <div class="container">
-  <div class="section-top">
-   <div class="label">OUR EXPERTISE</div>
-   <h2 class="heading">Marine Services.<br>Delivered With Precision.</h2>
-   <p class="body-copy">Focused inspection and survey support for vessels, cargo operations and maritime stakeholders.</p>
-  </div>
-
-  <div class="service-grid">
-   <article class="service-card">
-    <img src="images/service1.jpg" alt="Cargo loading survey">
-    <div class="service-content">
-     <span class="service-number">01 / CARGO OPERATIONS</span>
-     <h3>Cargo & Loading Surveys</h3>
-     <p>Pre-loading and pre-discharge attendance, cargo condition observations, loading supervision and tally services.</p>
-     <a href="services.html" class="service-link">VIEW SERVICES →</a>
-    </div>
-   </article>
-
-   <article class="service-card">
-    <img src="images/service2.jpg" alt="Vessel draft survey">
-    <div class="service-content">
-     <span class="service-number">02 / QUANTITY</span>
-     <h3>Draft & Quantity Surveys</h3>
-     <p>Draft survey attendance and quantity assessment support during vessel loading and discharge operations.</p>
-     <a href="services.html" class="service-link">VIEW SERVICES →</a>
-    </div>
-   </article>
-
-   <article class="service-card">
-    <img src="images/service3.jpg" alt="Marine vessel inspection">
-    <div class="service-content">
-     <span class="service-number">03 / VESSEL CONDITION</span>
-     <h3>Vessel & P&I Inspections</h3>
-     <p>Ultrasonic hatch cover testing, hold inspections, cargo condition surveys and vessel attendance.</p>
-     <a href="services.html" class="service-link">VIEW SERVICES →</a>
-    </div>
-   </article>
-  </div>
- </div>
-</section>
-
-<section class="section capabilities">
- <div class="container">
-  <div class="label">OPERATIONAL CAPABILITIES</div>
-  <h2 class="heading">On the Ground.<br>Close to the Operation.</h2>
-  <p class="body-copy">
-   Our survey coordination is designed around the practical demands of port calls, vessel schedules and cargo operations. Each assignment is handled with attention to scope, timing and clear documentation.
-  </p>
-
-  <div class="capability-grid">
-   <div class="capability"><span>✦</span>Pre-Loading Surveys</div>
-   <div class="capability"><span>✦</span>Pre-Discharge Surveys</div>
-   <div class="capability"><span>✦</span>Ultrasonic Hatch Cover Testing</div>
-   <div class="capability"><span>✦</span>Draft Surveys</div>
-   <div class="capability"><span>✦</span>Hold & Cargo Condition</div>
-   <div class="capability"><span>✦</span>Tally Services</div>
-   <div class="capability"><span>✦</span>Bunker Surveys</div>
-   <div class="capability"><span>✦</span>On / Off Hire Surveys</div>
-   <div class="capability"><span>✦</span>Lashing Inspections</div>
-   <div class="capability"><span>✦</span>Project Cargo</div>
-   <div class="capability"><span>✦</span>Port Captain Services</div>
-   <div class="capability"><span>✦</span>Supercargo Services</div>
-  </div>
- </div>
-</section>
-
-<section class="section">
- <div class="container">
-  <div class="label">OUR WORKING APPROACH</div>
-  <h2 class="heading">A Clear Process.<br>A Professional Standard.</h2>
-
-  <div class="approach-grid">
-   <div class="approach-card">
-    <span class="number">01 / UNDERSTAND</span>
-    <h3>Assignment & Scope</h3>
-    <p>We clarify the vessel, port, requested attendance and survey scope before the operation.</p>
-   </div>
-   <div class="approach-card">
-    <span class="number">02 / ATTEND</span>
-    <h3>On-Site Observation</h3>
-    <p>Our survey attendance focuses on relevant observations, records and operational details.</p>
-   </div>
-   <div class="approach-card">
-    <span class="number">03 / REPORT</span>
-    <h3>Clear Documentation</h3>
-    <p>Findings are documented and communicated through structured survey reporting.</p>
-   </div>
-  </div>
- </div>
-</section>
-
-<section class="section coverage">
- <div class="container">
-  <div class="label">OUR COVERAGE</div>
-  <h2 class="heading">Türkiye Port Coverage.<br>Coordinated Locally.</h2>
-
-  <div class="coverage-box">
-   <h3>Based in Gemlik. Operating Across Türkiye.</h3>
-   <p>
-    BuYa Inspection coordinates marine survey and inspection attendance at ports throughout Türkiye, subject to assignment scope and availability.
-   </p>
-   <div class="tags">
-    <span>Gemlik</span>
-    <span>İzmit Bay</span>
-    <span>İstanbul</span>
-    <span>İzmir</span>
-    <span>Mersin</span>
-    <span>İskenderun</span>
-    <span>Karasu</span>
-    <span>Other Turkish Ports</span>
-   </div>
-  </div>
- </div>
-</section>
-
-<section class="contact-band">
- <div class="container contact-inner">
-  <div>
-   <h2>Need a Reliable Survey Partner for Your Next Port Call?</h2>
-   <p>Share your vessel, port and survey requirements with our team.</p>
-  </div>
-  <a href="quote.html" class="btn">REQUEST A SURVEY →</a>
- </div>
-</section>
-
-</main>
-
-<footer class="footer">
- <div class="container">
-  <div class="footer-grid">
-   <div>
-    <div class="footer-brand">
-     <img src="images/buya-logo.webp" class="footer-logo" alt="BuYa Inspection">
-     <span class="footer-brand-name">BUYA<small>INSPECTION</small></span>
-    </div>
-    <p class="footer-description">
-     Independent marine survey and cargo inspection services, coordinated from Gemlik, Türkiye.
-    </p>
-   </div>
-
-   <div>
-    <h4>EXPLORE</h4>
-    <a href="about.html">About BuYa</a>
-    <a href="services.html">Our Services</a>
-    <a href="locations.html">Port Coverage</a>
-    <a href="quote.html">Request a Survey</a>
-   </div>
-
-   <div>
-    <h4>CONTACT</h4>
-    <p>Gemlik, Türkiye</p>
-    <a href="mailto:info@buyainspection.com">info@buyainspection.com</a>
-    <a href="tel:+905306432018">+90 530 643 2018</a>
-    <a href="https://www.buyainspection.com">www.buyainspection.com</a>
-   </div>
-  </div>
-
-  <div class="footer-bottom">
-   © 2026 BuYa Inspection Ltd. Co. All Rights Reserved.
-  </div>
- </div>
-</footer>
-
-<script>
-document.querySelectorAll('.nav a').forEach(function(link){
- link.addEventListener('click',function(){
-  document.querySelector('.nav').classList.remove('open');
- });
-});
-</script>
-
-</body>
-</html>
+</script></body></html>
