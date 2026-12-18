@@ -5,6 +5,107 @@ async function profile(){const {data:{user},error}=await db.auth.getUser();if(er
 
 'use strict';
 const $=s=>document.querySelector(s);let me, generation=0;
+function metrics76(s){
+ const hr=3600000,now=Date.parse(s.now),end=Date.parse(s.end)||now,start=Date.parse(s.start),last=Date.parse(s.updated75)
+ let stopped=0,since=0,reason='',count=0
+ for(const [stamp,kind,note] of s.events){
+ const time=Date.parse(stamp)
+ if(time>end)continue
+ if(kind==='pause'){since=time;reason=note;count++}
+ if(kind==='resume'&&since){stopped+=time-since;since=0}
+ }
+ if(since)stopped+=end-since
+ const closed=['completed','cancelled'].includes(s.status)
+ const paused=!!since&&!closed
+ const points=s.points.map(([at,t])=>[Date.parse(at),Number(t)])
+ if(s.events[0]?.[1]==='start'&&start&&start<points[0]?.[0])points.unshift([start,0])
+ const cut=last-hr,first=points.findIndex(x=>x[0]>=cut)
+ let rate=null,approx=false
+ if(first>=0&&points.at(-1)[0]===last){
+ const [t,b]=points[first],prev=points[first-1]
+ if(t===cut)rate=Number(s.tons75)-b
+ else if(prev&&t-prev[0]<=hr*1.25){approx=true;rate=Number(s.tons75)-prev[1]-(b-prev[1])*(cut-prev[0])/(t-prev[0])}
+ }
+ const stale=!last||now-last>hr,remaining=Math.max(0,s.target75-s.tons75)
+ const estimate=last+remaining/rate*hr
+ const eta=!closed&&!paused&&!stale&&rate>0&&remaining>0&&estimate>now&&estimate<8640000000000000?new Date(estimate).toISOString():null
+ return {paused,closed,count,reason,stopped,elapsed:start?Math.max(0,end-start):null,rate,approx,stale,eta,remaining}
+}
+function duration76(ms,en){
+ if(ms===null)return '—'
+ const m=Math.floor(Math.max(0,ms)/60000)
+ return Math.floor(m/1440)+(en?'d ':' gün ')+Math.floor(m/60)%24+(en?'h ':' sa ')+m%60+(en?'m':' dk')
+}
+function ring76(root,o,en=false){
+ const p=o.target75?Math.min(100,o.tons75/o.target75*100):0
+ const rim=el('div',undefined,root);rim.style.cssText='display:grid;place-items:center;width:94px;height:94px;border-radius:50%;flex:none;background:conic-gradient(#2cd4b4 '+p+'%,#344e65 0)'
+ const inner=el('div',undefined,rim);inner.style.cssText='display:grid;align-content:center;text-align:center;background:#10243b;color:white;width:81px;height:81px;border-radius:50%;font-size:13px;white-space:normal;overflow-wrap:anywhere'
+ el('strong',o.target75?Number(o.tons75).toLocaleString(en?'en-GB':'tr-TR')+' t':'—',inner)
+ el('small',o.target75?Math.floor(p*10)/10+'%':en?'No target':'Hedef yok',inner).style.color='#7fead9'
+}
+const activity76=false
+async function snapshot76(o){
+
+ if(me.role!=='admin')return null
+ const a=await result(db.from('operations').select('id,operation_start_time,operation_end_time,status,tons75,pieces75,target75,updated75').eq('id',o.id).single())
+ const log=a.updated75?await result(db.from('log75').select('at_time,tons').eq('op',o.id).gte('at_time',new Date(Date.parse(a.updated75)-7200000).toISOString()).lte('at_time',a.updated75).order('at_time')):[]
+ const earliest=a.updated75&&!a.operation_start_time?(await result(db.from('log75').select('at_time').eq('op',o.id).order('at_time').limit(1)))[0]?.at_time:null
+ return {...a,start:a.operation_start_time||earliest,end:a.operation_end_time,events:earliest?[[earliest,'first']]:[],points:log.map(x=>[x.at_time,x.tons]),now:new Date().toISOString()}
+}
+function tracking76(root,o,compact=false,en=false){
+ if(!activity76&&me.role!=='admin')return
+ const host=el('section',undefined,root);host.style.cssText='min-width:220px;white-space:normal;padding:8px 0'
+ const actor=me,top=el('div',undefined,host)
+ const info=el('details',undefined,host);info.open=!compact
+ el('summary',en?'Activity & ETA':'Çalışma ve bitiş detayı',info).style.cssText='color:#e6bc74;cursor:pointer;margin:10px 0'
+ const body=el('div',undefined,info)
+ const controls=el('div',undefined,info)
+ const error=el('p','',host)
+ let timer,stamp=''
+ const word=(tr,eng)=>en?eng:tr
+ const num=x=>Number(x).toLocaleString(en?'en-GB':'tr-TR',{maximumFractionDigits:3})
+ const draw=async()=>{
+ clearTimeout(timer)
+ if(actor!==me||!host.isConnected)return
+ try{
+ const s=await snapshot76(o)
+ if(!s||actor!==me||!host.isConnected)return
+ const m=metrics76(s)
+ if(!compact&&host.previousElementSibling?.classList.contains('vessel75')){
+ const tmp=document.createElement('div');ship75(tmp,{...o,...s},en);host.previousElementSibling.replaceWith(tmp.firstElementChild)
+ }
+ top.replaceChildren();body.replaceChildren();error.textContent=''
+ top.style.cssText='display:flex;align-items:center;gap:12px;flex-wrap:wrap'
+ ring76(top,s,en)
+ const status=el('div',undefined,top)
+ const label=m.closed?(s.status==='completed'?word('Tamamlandı','Completed'):word('İptal','Cancelled')):m.paused?word('Durdu · '+m.reason,'Paused'):s.status==='pending'&&!s.start?word('Başlamadı','Pending'):word('Devam ediyor','In progress')
+ el('strong',label,status).style.color=m.paused?'#ffba65':'#6ce7d4'
+ el('div',m.rate===null?word('Saatlik veri bekleniyor','Awaiting hourly data'):(m.approx?'≈ ':'')+num(m.rate)+' t/h',status)
+ el('small',word('Son veri · ','Reported · ')+tr75(s.updated75),status)
+ if(compact)ship75(body,{...o,...s},en)
+ const stat=(title,v)=>{const row=el('div',undefined,body);row.style.cssText='display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #ffffff20';el('span',title,row);el('strong',v,row)}
+ stat(word('Hedef / kalan','Target / remaining'),s.target75?num(s.target75)+' / '+num(m.remaining)+' t':'—')
+ stat(s.events[0]?.[1]==='first'?word('İlk bildirimden itibaren','Since first report'):word('Başlangıç','Start'),tr75(s.start))
+ stat(word('Geçen süre','Elapsed'),duration76(m.elapsed,en))
+ if(activity76){
+ stat(word('Net çalışma','Working time'),duration76(m.elapsed===null?null:m.elapsed-m.stopped,en))
+ stat(word('Duraklama','Stops'),m.count?m.count+' · '+duration76(m.stopped,en):s.start?word('Kayıtlı duraklama yok','No recorded stops'):'—')
+ }
+ stat(word('Son bildirimden önceki 60 dk','60 min before last report'),m.rate===null?'—':(m.approx?'≈ ':'')+num(m.rate)+' t')
+ stat(word('Tahmini bitiş','Estimated finish'),m.eta?tr75(m.eta):m.closed?tr75(s.end):m.paused?word('Duraklatıldı','Paused'):!s.target75?'—':!m.remaining?word('Hedefe ulaşıldı','Target reached'):m.stale?word('Güncel veri bekleniyor','Waiting for new report'):m.rate===0?word('İlerleme yok','No progress'):word('Yeni ölçüm gerekli','More data needed'))
+ if(!activity76)el('small','Duraklama takibi henüz etkin değil.',body);if(m.approx)el('small',word('≈ İki ölçüm arasındaki ortalama hızla hesaplandı.','≈ Interpolated between reports.'),body)
+ if(m.eta)el('p',word('Son saatlik hız korunursa · Türkiye saati','At the last hourly rate · Türkiye time'),body)
+ if(s.events.length){
+ const log=el('details',undefined,body);el('summary',word('Çalışma geçmişi','Activity history'),log)
+ for(const [t,k,n] of [...s.events].reverse())el('p',tr75(t)+' · '+(en?k:({first:'İlk bildirim',start:'Başladı',pause:'Durdu',resume:'Devam etti'})[k])+(n&&!en?' · '+n:''),log)
+ }
+ }catch(err){error.textContent=err.message}
+ if(host.isConnected&&actor===me)timer=setTimeout(draw,60000)
+ }
+ action(info,word('Durumu yenile','Refresh'),draw)
+ draw()
+}
+
 const cargoList75={
 "Rulo sac / Steel coils":["Rulo etiketleri ve bobin numaraları","Dış ambalaj, çemberler ve kenarlar","Rulo yatakları, takozlar ve bağlar"],
 "Sac levha":["Paket ve döküm numaraları","Levha kenarları ve yüzey durumu","Ara takozlar ve istif"],
@@ -38,7 +139,7 @@ function plan75(f,o={}){
 }
 function ship75(root,o,en=false){
  const p=o.target75?Math.min(100,100*o.tons75/o.target75):0;
- const box=el('div',undefined,root);box.style.cssText='background:#0a2136;padding:16px;border-radius:16px;margin:12px 0;color:#edf6ff';
+ const box=el('div',undefined,root);box.className='vessel75';box.style.cssText='background:#0a2136;padding:16px;border-radius:16px;margin:12px 0;color:#edf6ff';
  el('strong',[o.vessel,o.port,o.service_type].filter(Boolean).join(' · '),box);
  el('p',[(en?o.status:({pending:'Bekliyor',ongoing:'Devam ediyor',completed:'Tamamlandı',cancelled:'İptal'})[o.status]),o.cargo75].filter(Boolean).join(' • '),box);
  if(!o.target75){el('small',en?'No cargo target set':'Yük hedefi girilmedi',box);return}
@@ -51,7 +152,7 @@ function ship75(root,o,en=false){
 }
 function reportForm75(card,o){
  if(!o?.target75||!['pending','ongoing'].includes(o.status))return;
- ship75(card,o);
+ ship75(card,o);tracking76(card,o);
  const f=el('form',undefined,card);
  const t=field75(f,'Gemi toplamı (ton)','tons','number',o.tons75),p=field75(f,'Toplam adet (dökme yükte 0)','pieces','number',o.pieces75);p.step='1';t.min=o.tons75;p.min=o.pieces75;
  const b=el('button','Toplamları bildir',f);const note=el('p','Güncel fotoğrafı aşağıdan ayrıca yükle. Bekleyen dosyalar korunur.',card);
@@ -70,7 +171,7 @@ function board75(root,ops,vs,files,checks){
  const panel=el('section',undefined,root);el('h3','Gemi ve yük takibi',panel);action(panel,'Verileri yenile',()=>navigate('home'));
  for(const x of ops.filter(o=>!['completed','cancelled'].includes(o.status))){
  const o={...x,vessel:vs.find(v=>v.id===x.vessel_id)?.vessel_name||'—'},card=el('section',undefined,panel);card.className='card';
- ship75(card,o);
+ ship75(card,o);tracking76(card,o);
  const list=files.filter(f=>f.operation_id===o.id),photos=list.filter(f=>/\.(jpg|jpeg|png|webp|heic|heif|avif)$/i.test(f.file_name));
  el('p','Fotoğraf • '+photos.length+' yüklendi · '+photos.filter(r=>r.approved75).length+' onaylı · '+photos.filter(r=>r.customer_visible).length+' paylaşıldı',card);
  el('p','Son fotoğraf • '+tr75(photos.map(f=>f.created_at).sort().pop())+' · Eksik madde • '+checks.filter(r=>r.operation_id===o.id&&!r.is_completed).length,card);
@@ -134,7 +235,8 @@ const names={customer_id:'Müşteri',vessel_id:'Gemi',profile_id:'Personel',staf
 function el(tag,text,parent){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(parent)parent.append(x);return x;}
 async function query(table,cols='*'){const r=await db.from(table).select(cols).limit(500);if(r.error)throw r.error;if(table==='checklist_templates')return r.data.map(t=>({...t,item_name:labels74[t.item_name]||t.item_name}));return r.data;}
 function labelFor(t,r){return t==='customers'?r.name:t==='vessels'?shipName(r):t==='profiles'?r.full_name:t==='staff'?(r.position||'Personel')+' · '+r.profile_id:t==='operations'?[r.port,r.service_type,r.id.slice(0,8)].join(' · '):r.id;}
-async function show(key){const token=++generation;$('#message').textContent='Yükleniyor…';$('#content').replaceChildren();for(const b of $('#nav').children)b.classList.toggle('active',b.dataset.key===key);$('#title').textContent=configs[key]?.title||'Genel Bakış';try{if(key==='home'){const results=await Promise.all(['operations','staff','customers','vessels'].map(async t=>{const r=await db.from(t).select('id',{count:'exact',head:true});if(r.error)throw r.error;return r.count;}));if(token!==generation)return;const grid=el('div',undefined,$('#content'));grid.className='cards';['Operasyonlar','Personel','Müşteriler','Gemiler'].forEach((n,i)=>{const c=el('div',undefined,grid);c.className='card';el('div',n,c);el('div',String(results[i]),c).className='number';});}else{const cfg=configs[key];const refs={};const types=new Set(cfg.fields.map(f=>f[2]).filter(t=>configs[t]));if(key==='staff'||key==='assignments')types.add('profiles');if(key==='operations'){types.add('customers');types.add('vessels');}await Promise.all([...types].map(async t=>{refs[t]=await all68(t,t==='profiles'?'id,full_name,role':'*');}));const rows=await query(key);if(token!==generation)return;const display=(t,r)=>t==='staff'?(refs.profiles?.find(p=>p.id===r.profile_id)?.full_name||r.profile_id)+' · '+(r.position||''):labelFor(t,r);if(cfg.fields.length){const form=el('form',undefined,$('#content'));for(const [name,label,type='text',required=false] of cfg.fields){const l=el('label',label,form);let input;if(type==='services'||type==='employment'||refs[type]){input=el('select',undefined,l);el('option','Seçiniz',input).value='';for(const r of type==='services'?services:type==='employment'?['daily','monthly']:refs[type]){if(type==='vessels'&&r.archived74)continue;if(type==='staff'&&r.is_active===false)continue;if(type==='profiles'&&r.role!=='staff')continue;const opt=el('option',['services','employment'].includes(type)?r:display(type,r),input);opt.value=['services','employment'].includes(type)?r:r.id;}}else{input=el('input',undefined,l);input.type=type;if(type==='number')input.step='0.01';}input.name=name;input.required=required;}const b=el('button','Kaydet',form);if(key==='operations'){b.disabled=true;plan75(form);await narrow68(form);b.disabled=false}form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const payload=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()||null]));if(key==='operations'){payload.created_by=me.id;if(payload.start_date&&payload.end_date&&payload.end_date<payload.start_date)throw Error('Bitiş başlangıçtan önce olamaz.');}if(key==='assignments'){payload.assigned_by=me.id;payload.status='pending';}const r=await db.from(key).insert(payload);if(r.error)throw r.error;await show(key);$('#message').textContent='Kayıt başarıyla oluşturuldu.';}catch(e){$('#message').textContent=e.message;}finally{b.disabled=false;}};}else el('p','Personel listesi. Yeni kullanıcı hesabı ve personel kaydı oluşturma sonraki aşamadadır.',$('#content'));const wrap=el('div',undefined,$('#content'));wrap.className='tablewrap';const table=el('table',undefined,wrap);const head=el('tr',undefined,el('thead',undefined,table));for(const c of cfg.cols)el('th',names[c]||cfg.fields.find(f=>f[0]===c)?.[1]||c,head);const body=el('tbody',undefined,table);for(const r of rows){const tr=el('tr',undefined,body);for(const c of cfg.cols){const t={customer_id:'customers',vessel_id:'vessels',staff_id:'staff',operation_id:'operations',profile_id:'profiles'}[c];const found=refs[t]?.find(x=>x.id===r[c]);el('td',found?display(t,found):String(r[c]??'—'),tr);}}if(!rows.length)el('p','Henüz kayıt yok.',wrap);if(rows.length===500)el('p','İlk 500 kayıt gösteriliyor.',wrap);}$('#message').textContent='';}catch(e){if(token===generation)$('#message').textContent=e.message;}}
+async function show(key){const token=++generation;$('#message').textContent='Yükleniyor…';$('#content').replaceChildren();for(const b of $('#nav').children)b.classList.toggle('active',b.dataset.key===key);$('#title').textContent=configs[key]?.title||'Genel Bakış';try{if(key==='home'){const results=await Promise.all(['operations','staff','customers','vessels'].map(async t=>{const r=await db.from(t).select('id',{count:'exact',head:true});if(r.error)throw r.error;return r.count;}));if(token!==generation)return;const grid=el('div',undefined,$('#content'));grid.className='cards';['Operasyonlar','Personel','Müşteriler','Gemiler'].forEach((n,i)=>{const c=el('div',undefined,grid);c.className='card';el('div',n,c);el('div',String(results[i]),c).className='number';});}else{const cfg=configs[key];const refs={};const types=new Set(cfg.fields.map(f=>f[2]).filter(t=>configs[t]));if(key==='staff'||key==='assignments')types.add('profiles');if(key==='operations'){types.add('customers');types.add('vessels');}await Promise.all([...types].map(async t=>{refs[t]=await all68(t,t==='profiles'?'id,full_name,role':'*');}));const rows=await query(key);if(token!==generation)return;const display=(t,r)=>t==='staff'?(refs.profiles?.find(p=>p.id===r.profile_id)?.full_name||r.profile_id)+' · '+(r.position||''):labelFor(t,r);if(cfg.fields.length){const form=el('form',undefined,$('#content'));for(const [name,label,type='text',required=false] of cfg.fields){const l=el('label',label,form);let input;if(type==='services'||type==='employment'||refs[type]){input=el('select',undefined,l);el('option','Seçiniz',input).value='';for(const r of type==='services'?services:type==='employment'?['daily','monthly']:refs[type]){if(type==='vessels'&&r.archived74)continue;if(type==='staff'&&r.is_active===false)continue;if(type==='profiles'&&r.role!=='staff')continue;const opt=el('option',['services','employment'].includes(type)?r:display(type,r),input);opt.value=['services','employment'].includes(type)?r:r.id;}}else{input=el('input',undefined,l);input.type=type;if(type==='number')input.step='0.01';}input.name=name;input.required=required;}const b=el('button','Kaydet',form);if(key==='operations'){b.disabled=true;plan75(form);await narrow68(form);b.disabled=false}form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const payload=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()||null]));if(key==='operations'){payload.created_by=me.id;if(payload.start_date&&payload.end_date&&payload.end_date<payload.start_date)throw Error('Bitiş başlangıçtan önce olamaz.');}if(key==='assignments'){payload.assigned_by=me.id;payload.status='pending';}const r=await db.from(key).insert(payload);if(r.error)throw r.error;await show(key);$('#message').textContent='Kayıt başarıyla oluşturuldu.';}catch(e){$('#message').textContent=e.message;}finally{b.disabled=false;}};}else el('p','Personel listesi. Yeni kullanıcı hesabı ve personel kaydı oluşturma sonraki aşamadadır.',$('#content'));const wrap=el('div',undefined,$('#content'));wrap.className='tablewrap';const table=el('table',undefined,wrap);const head=el('tr',undefined,el('thead',undefined,table));for(const c of cfg.cols)el('th',names[c]||cfg.fields.find(f=>f[0]===c)?.[1]||c,head);const body=el('tbody',undefined,table);for(const r of rows){const tr=el('tr',undefined,body);for(const c of cfg.cols){const t={customer_id:'customers',vessel_id:'vessels',staff_id:'staff',operation_id:'operations',profile_id:'profiles'}[c];const found=refs[t]?.find(x=>x.id===r[c]);const td=el('td',found?display(t,found):String(r[c]??'—'),tr);
+ if(key==='operations'&&c==='vessel_id'){td.style.minWidth='285px';tracking76(td,{...r,vessel:found?.vessel_name},true)}}}if(!rows.length)el('p','Henüz kayıt yok.',wrap);if(rows.length===500)el('p','İlk 500 kayıt gösteriliyor.',wrap);}$('#message').textContent='';}catch(e){if(token===generation)$('#message').textContent=e.message;}}
 
 
 const shipName=v=>v.vessel_name+(v.imo_number?' · IMO '+v.imo_number:'');
@@ -214,7 +316,7 @@ async function customer68(k,root){
  const legacy=!!r.error;
  const rows=legacy?await result(db.rpc('buya_customer_operations')):r.data;
  const cases=rows.filter(x=>!x.customer_id||x.customer_id===me.customer_id).map(o=>({...o,vessel:o.vessel||o.vessel_name||'—',imo:o.imo||o.imo_number||'—',ref:(o.id||o.operation_id||'').slice(0,8)}));
- if(k==='Operations'){for(const o of cases)ship75(root,o,true);
+ if(k==='Operations'){for(const o of cases){ship75(root,o,true);tracking76(root,o,false,true)}
  tableRows(cases,root,[['ref','Ref.'],['vessel','Vessel'],['imo','IMO'],['port','Port'],['service_type','Service'],['status','Status'],['arrival_time','Arrival'],['berthing_time','Berthing'],['operation_start_time','Start'],['operation_end_time','End']]);
  }else{
  const ids=cases.map(x=>x.id||x.operation_id).filter(Boolean);
@@ -406,7 +508,7 @@ const mine=await active72();
 const [reqs,docs]=await Promise.all([query('staff_document_requirements'),result(db.from('staff_documents').select('document_type,issue_date,expiry_date,file_path').eq('staff_id',mine.id))]);
 if(!reqs.length)el('p','Evrak listesi bulunamadı. Yöneticiye başvurun.',root);
 const grid=el('div',undefined,root);grid.className='cards';for(const req of reqs){const st=docState(req,docs),c=el('div',undefined,grid);c.className='card doccard';el('strong',req.document_name,c);const ring=el('div',undefined,c);ring.className='ring';ring.style.setProperty('--tone',st.tone);ring.style.setProperty('--fill',st.fill+'%');el('span',st.label,ring)}return}
-if(k==='Vardiyalarım'){const mine=await active72();tableRows(await result(db.from('shifts').select('*').eq('staff_id',mine.id).order('shift_date',{ascending:false})),root,colsMap.shifts);el('p','Giriş ve çıkış fotoğrafı için Görevlerim ekranını kullanın.',root);return;}if(k!=='Görevlerim')return oldStaffPage(k,root);const mine=await active72();const rows=await result(db.from('assignments').select('*').eq('staff_id',mine.id));const ops=rows.length?await result(db.from('operations').select('id,vessel_id,port,service_type,cargo75,target75,tons75,pieces75,status,updated75').in('id',rows.map(r=>r.operation_id))):[];const vessels=ops.length?await result(db.from('vessels').select('id,vessel_name').in('id',ops.map(o=>o.vessel_id))):[];for(const r of rows){const op=ops.find(o=>o.id===r.operation_id),v=vessels.find(v=>v.id===op?.vessel_id);const card=el('section',undefined,root);card.className='card';el('h3',v?.vessel_name||'Gemi görevi',card);el('p',[op?.port,op?.service_type,r.status].filter(Boolean).join(' · '),card);if(r.status==='pending'){for(const state of ['accepted','rejected'])action(card,state==='accepted'?'Görevi kabul et':'Görevi reddet',async()=>{await result(db.rpc('buya_respond_assignment',{p_assignment_id:r.id,p_response:state}));await navigate(k);});}if(!['accepted','active'].includes(r.status))continue;reportForm75(card,op);const shifts=await result(db.from('shifts').select('*').eq('staff_id',mine.id).eq('operation_id',r.operation_id));const active=shifts.find(x=>x.status==='active');el('h3',active?'Limandan çıkış':'Limana giriş',card);const photo=el('input',undefined,card);photo.type='file';photo.accept='image/*';photo.setAttribute('capture','environment');action(card,active?'Fotoğrafla vardiyayı bitir':'Fotoğrafla vardiyayı başlat',async()=>{const f=photo.files[0];if(!f||!f.type.startsWith('image/'))throw Error('Fotoğraf seçiniz.');const path=await upload66(r.operation_id,f);await result(db.rpc('buya_shift_photo66',{p_operation_id:r.operation_id,p_file_path:path,p_shift_id:active?.id||null}));await navigate(k);});el('h3','Toplu survey fotoğrafı ve evrak yükleme',card);const checks=await result(db.from('checklist_responses').select('*').eq('operation_id',r.operation_id));const templates=await query('checklist_templates');batch67(card,r.operation_id,checks,templates);tableRows(checks.map(c=>({...c,item:templates.find(t=>t.id===c.template_id)?.item_name||c.id,state:c.is_completed?'Tamamlandı':'Eksik'})),card,[['item','Kontrol maddesi'],['state','Durum']]);}if(!rows.length)el('p','Henüz görevlendirme yok.',root);};
+if(k==='Vardiyalarım'){const mine=await active72();tableRows(await result(db.from('shifts').select('*').eq('staff_id',mine.id).order('shift_date',{ascending:false})),root,colsMap.shifts);el('p','Giriş ve çıkış fotoğrafı için Görevlerim ekranını kullanın.',root);return;}if(k!=='Görevlerim')return oldStaffPage(k,root);const mine=await active72();const rows=await result(db.from('assignments').select('*').eq('staff_id',mine.id));const ops=rows.length?await result(db.from('operations').select('id,vessel_id,port,service_type,cargo75,target75,tons75,pieces75,status,updated75').in('id',rows.map(r=>r.operation_id))):[];const vessels=ops.length?await result(db.from('vessels').select('id,vessel_name').in('id',ops.map(o=>o.vessel_id))):[];for(const r of rows){const op=ops.find(o=>o.id===r.operation_id),v=vessels.find(v=>v.id===op?.vessel_id);const card=el('section',undefined,root);card.className='card';el('h3',v?.vessel_name||'Gemi görevi',card);el('p',[op?.port,op?.service_type,r.status].filter(Boolean).join(' · '),card);if(r.status==='pending'){for(const state of ['accepted','rejected'])action(card,state==='accepted'?'Görevi kabul et':'Görevi reddet',async()=>{await result(db.rpc('buya_respond_assignment',{p_assignment_id:r.id,p_response:state}));await navigate(k);});}if(!['accepted','active'].includes(r.status))continue;if(op)reportForm75(card,{...op,vessel:v?.vessel_name});const shifts=await result(db.from('shifts').select('*').eq('staff_id',mine.id).eq('operation_id',r.operation_id));const active=shifts.find(x=>x.status==='active');el('h3',active?'Limandan çıkış':'Limana giriş',card);const photo=el('input',undefined,card);photo.type='file';photo.accept='image/*';photo.setAttribute('capture','environment');action(card,active?'Fotoğrafla vardiyayı bitir':'Fotoğrafla vardiyayı başlat',async()=>{const f=photo.files[0];if(!f||!f.type.startsWith('image/'))throw Error('Fotoğraf seçiniz.');const path=await upload66(r.operation_id,f);await result(db.rpc('buya_shift_photo66',{p_operation_id:r.operation_id,p_file_path:path,p_shift_id:active?.id||null}));await navigate(k);});el('h3','Toplu survey fotoğrafı ve evrak yükleme',card);const checks=await result(db.from('checklist_responses').select('*').eq('operation_id',r.operation_id));const templates=await query('checklist_templates');batch67(card,r.operation_id,checks,templates);tableRows(checks.map(c=>({...c,item:templates.find(t=>t.id===c.template_id)?.item_name||c.id,state:c.is_completed?'Tamamlandı':'Eksik'})),card,[['item','Kontrol maddesi'],['state','Durum']]);}if(!rows.length)el('p','Henüz görevlendirme yok.',root);};
 let role=1,ops=[],ships=[],clients=[],accounts=[],clocks=[]
 const iso=d=>new Date(Date.now()+10800000+d*86400000).toISOString().slice(0,10)
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -477,7 +579,7 @@ async function refresh75(){
  const r=await db.from('notifications').select('title,message,created_at').eq('user_id',me.id).order('created_at',{ascending:false}).limit(1);
  if(actor!==me||!r.data?.length)return;
  const n=r.data[0];$('#signals').textContent=tr75(n.created_at)+' · '+n.title+' · '+n.message
- }else if(me.role==='customer'&&$('#title').textContent==='Operations')await navigate('Operations');
+ }else if(me.role==='customer'&&$('#title').textContent==='Operations'&&!document.querySelector('details[open]'))await navigate('Operations');
  else if(me.role==='admin'&&$('#title').textContent==='Operasyon Kontrol Merkezi'&&!document.querySelector('details[open],dialog[open]')&&!$('#content').contains(document.activeElement))await navigate('home')
 }
 setInterval(()=>refresh75().catch(()=>{}),60000)
