@@ -136,7 +136,44 @@ async function manageStaff(){
  const fields=[['full_name','Adı Soyadı','text'],['email','E-posta','email'],['password','Geçici şifre (en az 12 karakter)','password'],['phone','Telefon','tel'],['position','Pozisyon','text'],['employment_type','Ücret tipi','select'],['daily_wage','Günlük ücret (TL)','number'],['monthly_salary','Aylık ücret (TL)','number'],['overtime_hourly_rate','Saatlik mesai (TL)','number']];
  for(const [name,label,type] of fields){const l=el('label',label,form),x=el(type==='select'?'select':'input',undefined,l);x.name=name;if(type==='select'){el('option','Seçiniz',x).value='';el('option','Günlük',x).value='daily';el('option','Aylık',x).value='monthly';}else{x.type=type;if(type==='number'){x.min='0';x.step='0.01';x.value='0';}if(type==='password'){x.minLength=12;x.autocomplete='new-password';}}x.required=['full_name','email','password','position','employment_type'].includes(name);}
  const b=el('button','Personel ve hesap oluştur',form);b.type='submit';form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const body=Object.fromEntries(new FormData(form));if(location.protocol==='file:')throw Error('Dosyayı Live Server üzerinden http://127.0.0.1 adresinde açın.');const {data,error}=await db.functions.invoke('smart-service',{body});if(error){let detail;try{detail=await error.context?.json();}catch{}throw Error(detail?.error||('Fonksiyon bağlantısı: '+error.message+' — Supabase fonksiyon URL ve OPTIONS durumunu kontrol edin.'));}if(!data?.success)throw Error(data?.error||'Kayıt doğrulanamadı.');form.reset();if(token===generation){await manageStaff();msg('Personel oluşturuldu. E-posta doğrulaması henüz tamamlanmadı.');}}catch(e){if(token===generation)msg(e.message);}finally{b.disabled=false;}};
- el('h3','Personel listesi',root);tableRows(staff.map(r=>({...r,person:profiles.find(p=>p.id===r.profile_id)?.full_name||r.profile_id,employment_type:r.employment_type==='daily'?'Günlük':'Aylık'})),root,[['person','Adı Soyadı'],['position','Pozisyon'],['employment_type','Ücret tipi'],['is_active','Aktif']],(r,c)=>action(c,'Personel dosyasını aç',()=>personDetail(r)));
+ const run=(r,op,details={})=>result(db.rpc('buya_staff72',{target:r.id,op,details}));
+ function edit(r){
+ const d=el('dialog',undefined,document.body);d.onclose=()=>d.remove();
+ el('h2','Personeli düzenle',d);
+ const f=form.cloneNode(true);d.append(f);f.querySelector('button').remove();
+ const p=profiles.find(x=>x.id===r.profile_id);
+ for(const x of Array.from(f.elements)){
+ if(['email','password'].includes(x.name)){x.closest('label').remove();continue}
+ x.value=p?.[x.name]??r[x.name]??(x.type==='number'?0:'');
+ if(x.type==='number')x.required=true
+ }
+ const save=el('button','Değişiklikleri kaydet',f);save.type='submit';
+ action(f,'Vazgeç',()=>d.close());const note=el('p','',d);note.role='alert';
+ f.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{
+ await run(r,'edit',Object.fromEntries(new FormData(f)));d.close();
+ if(token===generation){await manageStaff();msg('Personel bilgileri güncellendi.')}
+ }catch(err){note.textContent=err.message}finally{save.disabled=false}};
+ d.showModal()
+ }
+ function list(box,active){
+ const rows=staff.filter(r=>!!r.is_active===active).map(r=>({...r,person:profiles.find(p=>p.id===r.profile_id)?.full_name||r.profile_id}));
+ if(!rows.length){el('p','Kayıt yok.',box);return}
+ for(const r of rows){
+ const card=el('section',undefined,box);card.className='card';card.style.marginBottom='12px';
+ el('strong',r.person,card);el('p',[r.position,profiles.find(x=>x.id===r.profile_id)?.phone,r.employment_type==='daily'?'Günlük':'Aylık'].filter(Boolean).join(' · '),card);
+ const bar=el('div',undefined,card);bar.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
+ if(active)action(bar,'Düzenle',()=>edit(r));
+ action(bar,'Personel dosyasını aç',()=>personDetail(r));
+ action(bar,active?'Listeden sil':'Geri al',async()=>{
+ if(!confirm(r.person+(active?' aktif listeden çıkarılsın mı? Portal girişi kapanacak. Geçmiş kayıtlar korunacak.':' yeniden aktif edilsin mi? Portal girişi açılacak.')))return;
+ await run(r,active?'archive':'restore');
+ if(token===generation){await manageStaff();msg(active?'Personel arşive alındı.':'Personel yeniden aktif.')}
+ });
+ if(active)bar.lastChild.style.cssText='background:#762b39;color:white'
+ }}
+ el('h3','Aktif personel',root);list(root,true);
+ const archive=el('details',undefined,root);el('summary','Arşiv ('+staff.filter(r=>!r.is_active).length+')',archive);list(archive,false);
+
  }catch(e){if(token===generation)msg(e.message);}}
 
 
@@ -230,11 +267,11 @@ function batch67(card,operation,checks,templates){
 
 const oldStaffPage=staffPage;
 staffPage=async function(k,root){if(k==='Evraklarım'){
-const mine=await result(db.from('staff').select('id').eq('profile_id',me.id).eq('is_active',true).single());
+const mine=await active72();
 const [reqs,docs]=await Promise.all([query('staff_document_requirements'),result(db.from('staff_documents').select('document_type,issue_date,expiry_date,file_path').eq('staff_id',mine.id))]);
 if(!reqs.length)el('p','Evrak listesi bulunamadı. Yöneticiye başvurun.',root);
 const grid=el('div',undefined,root);grid.className='cards';for(const req of reqs){const st=docState(req,docs),c=el('div',undefined,grid);c.className='card doccard';el('strong',req.document_name,c);const ring=el('div',undefined,c);ring.className='ring';ring.style.setProperty('--tone',st.tone);ring.style.setProperty('--fill',st.fill+'%');el('span',st.label,ring)}return}
-if(k==='Vardiyalarım'){const mine=await result(db.from('staff').select('id').eq('profile_id',me.id).single());tableRows(await result(db.from('shifts').select('*').eq('staff_id',mine.id).order('shift_date',{ascending:false})),root,colsMap.shifts);el('p','Giriş ve çıkış fotoğrafı için Görevlerim ekranını kullanın.',root);return;}if(k!=='Görevlerim')return oldStaffPage(k,root);const mine=await result(db.from('staff').select('id').eq('profile_id',me.id).eq('is_active',true).single());const rows=await result(db.from('assignments').select('*').eq('staff_id',mine.id));const ops=rows.length?await result(db.from('operations').select('id,vessel_id,port,service_type').in('id',rows.map(r=>r.operation_id))):[];const vessels=ops.length?await result(db.from('vessels').select('id,vessel_name').in('id',ops.map(o=>o.vessel_id))):[];for(const r of rows){const op=ops.find(o=>o.id===r.operation_id),v=vessels.find(v=>v.id===op?.vessel_id);const card=el('section',undefined,root);card.className='card';el('h3',v?.vessel_name||'Gemi görevi',card);el('p',[op?.port,op?.service_type,r.status].filter(Boolean).join(' · '),card);if(r.status==='pending'){for(const state of ['accepted','rejected'])action(card,state==='accepted'?'Görevi kabul et':'Görevi reddet',async()=>{await result(db.rpc('buya_respond_assignment',{p_assignment_id:r.id,p_response:state}));await navigate(k);});}if(!['accepted','active'].includes(r.status))continue;const shifts=await result(db.from('shifts').select('*').eq('staff_id',mine.id).eq('operation_id',r.operation_id));const active=shifts.find(x=>x.status==='active');el('h3',active?'Limandan çıkış':'Limana giriş',card);const photo=el('input',undefined,card);photo.type='file';photo.accept='image/*';photo.setAttribute('capture','environment');action(card,active?'Fotoğrafla vardiyayı bitir':'Fotoğrafla vardiyayı başlat',async()=>{const f=photo.files[0];if(!f||!f.type.startsWith('image/'))throw Error('Fotoğraf seçiniz.');const path=await upload66(r.operation_id,f);await result(db.rpc('buya_shift_photo66',{p_operation_id:r.operation_id,p_file_path:path,p_shift_id:active?.id||null}));await navigate(k);});el('h3','Toplu survey fotoğrafı ve evrak yükleme',card);const checks=await result(db.from('checklist_responses').select('*').eq('operation_id',r.operation_id));const templates=await query('checklist_templates');batch67(card,r.operation_id,checks,templates);tableRows(checks.map(c=>({...c,item:templates.find(t=>t.id===c.template_id)?.item_name||c.id,state:c.is_completed?'Tamamlandı':'Eksik'})),card,[['item','Kontrol maddesi'],['state','Durum']]);}if(!rows.length)el('p','Henüz görevlendirme yok.',root);};
+if(k==='Vardiyalarım'){const mine=await active72();tableRows(await result(db.from('shifts').select('*').eq('staff_id',mine.id).order('shift_date',{ascending:false})),root,colsMap.shifts);el('p','Giriş ve çıkış fotoğrafı için Görevlerim ekranını kullanın.',root);return;}if(k!=='Görevlerim')return oldStaffPage(k,root);const mine=await active72();const rows=await result(db.from('assignments').select('*').eq('staff_id',mine.id));const ops=rows.length?await result(db.from('operations').select('id,vessel_id,port,service_type').in('id',rows.map(r=>r.operation_id))):[];const vessels=ops.length?await result(db.from('vessels').select('id,vessel_name').in('id',ops.map(o=>o.vessel_id))):[];for(const r of rows){const op=ops.find(o=>o.id===r.operation_id),v=vessels.find(v=>v.id===op?.vessel_id);const card=el('section',undefined,root);card.className='card';el('h3',v?.vessel_name||'Gemi görevi',card);el('p',[op?.port,op?.service_type,r.status].filter(Boolean).join(' · '),card);if(r.status==='pending'){for(const state of ['accepted','rejected'])action(card,state==='accepted'?'Görevi kabul et':'Görevi reddet',async()=>{await result(db.rpc('buya_respond_assignment',{p_assignment_id:r.id,p_response:state}));await navigate(k);});}if(!['accepted','active'].includes(r.status))continue;const shifts=await result(db.from('shifts').select('*').eq('staff_id',mine.id).eq('operation_id',r.operation_id));const active=shifts.find(x=>x.status==='active');el('h3',active?'Limandan çıkış':'Limana giriş',card);const photo=el('input',undefined,card);photo.type='file';photo.accept='image/*';photo.setAttribute('capture','environment');action(card,active?'Fotoğrafla vardiyayı bitir':'Fotoğrafla vardiyayı başlat',async()=>{const f=photo.files[0];if(!f||!f.type.startsWith('image/'))throw Error('Fotoğraf seçiniz.');const path=await upload66(r.operation_id,f);await result(db.rpc('buya_shift_photo66',{p_operation_id:r.operation_id,p_file_path:path,p_shift_id:active?.id||null}));await navigate(k);});el('h3','Toplu survey fotoğrafı ve evrak yükleme',card);const checks=await result(db.from('checklist_responses').select('*').eq('operation_id',r.operation_id));const templates=await query('checklist_templates');batch67(card,r.operation_id,checks,templates);tableRows(checks.map(c=>({...c,item:templates.find(t=>t.id===c.template_id)?.item_name||c.id,state:c.is_completed?'Tamamlandı':'Eksik'})),card,[['item','Kontrol maddesi'],['state','Durum']]);}if(!rows.length)el('p','Henüz görevlendirme yok.',root);};
 let role=1,ops=[],ships=[],clients=[],accounts=[],clocks=[]
 const iso=d=>new Date(Date.now()+10800000+d*86400000).toISOString().slice(0,10)
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -393,8 +430,10 @@ let prompt71
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt71=e;$('#install').hidden=false})
 $('#install').onclick=async()=>{if(prompt71){await prompt71.prompt();prompt71=null;$('#install').hidden=true}}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./portal-sw.js',{scope:'./portal.html'}).catch(()=>{$('#install').hidden=true})
-async function enter(){me=await profile();if(me.role==='staff'){const s=await result(db.from('staff').select('id').eq('profile_id',me.id).eq('is_active',true).maybeSingle());if(!s)throw Error('Aktif personel hesabı bulunamadı.')}if(me.role==='admin')monitor71();$('#loginbox').hidden=true;$('#app').hidden=false;$('#who').textContent=me.full_name+' · '+({staff:'Personel',admin:'Yönetici',customer:'Client'})[me.role];$('#nav').replaceChildren();const menus=me.role==='admin'?['home','customers','vessels','operations','staff','assignments',...Object.keys(extraMenus).filter(k=>!['documents','expiry','checklist_responses'].includes(k))]:me.role==='staff'?['Görevlerim','Vardiyalarım','Evraklarım','Bildirimlerim']:['Operations','Reports'];for(const k of menus){const b=el('button',extraMenus[k]||configs[k]?.title||(k==='home'?'Genel Bakış':k),$('#nav'));b.dataset.key=k;b.onclick=()=>navigate(k);}await navigate(menus[0]);}
+async function enter(){me=await profile();if(me.role==='staff'){const s=await active72();if(!s)throw Error('Aktif personel hesabı bulunamadı.')}if(me.role==='admin')monitor71();$('#loginbox').hidden=true;$('#app').hidden=false;$('#who').textContent=me.full_name+' · '+({staff:'Personel',admin:'Yönetici',customer:'Client'})[me.role];$('#nav').replaceChildren();const menus=me.role==='admin'?['home','customers','vessels','operations','staff','assignments',...Object.keys(extraMenus).filter(k=>!['documents','expiry','checklist_responses'].includes(k))]:me.role==='staff'?['Görevlerim','Vardiyalarım','Evraklarım','Bildirimlerim']:['Operations','Reports'];for(const k of menus){const b=el('button',extraMenus[k]||configs[k]?.title||(k==='home'?'Genel Bakış':k),$('#nav'));b.dataset.key=k;b.onclick=()=>navigate(k);}await navigate(menus[0]);}
 function clear68(){reset71();$('#signals').replaceChildren();generation++;me=null;document.querySelector('#personDialog')?.remove();$('#content').replaceChildren();$('#nav').replaceChildren();$('#who').textContent='';$('#app').hidden=true;$('#loginbox').hidden=false;$('#login').reset()}
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')clear68()});
 $('#logout').onclick=async()=>{clear68();const {error}=await db.auth.signOut({scope:'local'});if(error)$('#loginmsg').textContent=error.message;};$('#login').onsubmit=async e=>{e.preventDefault();const b=$('#submit');b.disabled=true;try{await result(db.auth.signInWithPassword({email:$('#email').value,password:$('#password').value}));await enter();$('#password').value='';}catch(e){clear68();$('#loginmsg').textContent=e.message;await db.auth.signOut({scope:'local'});}finally{b.disabled=false;}};(async()=>{try{const r=await db.auth.getSession();if(r.data.session)await enter();$('#password').value='';}catch(e){clear68();$('#loginmsg').textContent=e.message;await db.auth.signOut({scope:'local'});}})();
+
+async function active72(){const id=await result(db.rpc('buya_my_staff_id'));if(!id)throw Error('Aktif personel hesabı bulunamadı.');return {id}}
 </script></body></html>
