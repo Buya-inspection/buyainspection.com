@@ -1,0 +1,400 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1423"><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="portal.webmanifest"><link rel="apple-touch-icon" href="portal-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BuYa"><meta name="referrer" content="no-referrer"><title>BuYa Management V7.1</title><style>*{box-sizing:border-box}body{margin:0;background:#0b1423;color:#edf2fa;font:15px system-ui}main:not([hidden]){display:grid;grid-template-columns:245px 1fr;min-height:100vh}aside{background:#101e32;border-right:1px solid #293950;padding:28px 20px}h1{color:#c9a66b;letter-spacing:4px;font-size:34px;margin:0}small{color:#a9b7ca;letter-spacing:1px;font-size:11px}nav{display:grid;gap:8px;margin:35px 0}button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:12px 16px;background:#c9a66b;color:#101b2d;font-weight:650}nav button{background:transparent;color:#c4d0df;text-align:left}nav button.active,nav button:hover{background:#26374c;color:#e9c98d}button:disabled{opacity:.5}.workspace{padding:30px;min-width:0}header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #293950;padding-bottom:15px}h2{margin:8px 0}h3{color:#d7b779}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}.card,form,.tablewrap{background:#152338;border:1px solid #293950;border-radius:14px;padding:20px;margin-bottom:20px}.number{font-size:34px;color:#e8c98f;margin-top:12px}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}label{display:grid;gap:8px;color:#c2cedd}input,select,textarea{width:100%;background:#0d192a;border:1px solid #3b4c63;border-radius:8px;color:#fff;padding:11px;font:inherit}form button{align-self:end}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:left;padding:12px;border-bottom:1px solid #304057}th{color:#d7b779}#message,#fatal{color:#f2c987;white-space:pre-wrap} @media(max-width:720px){main:not([hidden]){display:block}aside{padding:15px}nav{display:flex;flex-wrap:wrap;margin:12px 0}.workspace{padding:15px}header{flex-wrap:wrap}}
+[hidden]{display:none!important}#loginbox{max-width:480px;margin:10vh auto;padding:24px}#loginbox form{display:grid;grid-template-columns:1fr}td button{margin:4px}a{color:#e8c98f}aside{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}@media(max-width:720px){aside{position:static;max-height:none}}body{background:radial-gradient(ellipse at 85% 0,#182b43 0,transparent 48%),#0a1220}aside{background:linear-gradient(180deg,#14243a,#0b1525);box-shadow:8px 0 35px #0003}header{padding:10px 0 24px}h2{font-size:29px;letter-spacing:-.7px}.card,form,.tablewrap{background:linear-gradient(145deg,#18283e,#101d30);box-shadow:0 12px 30px #0002;border-color:#34445a}button{background:linear-gradient(120deg,#e1c38a,#b58c4e)}nav button{background:transparent}nav button.active{border-left:3px solid #d5b479}.ring{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;margin:10px auto;background:conic-gradient(var(--tone) var(--fill),#34445a 0)}.ring span{display:grid;place-items:center;width:82px;height:82px;border-radius:50%;background:#142237;font-size:15px;font-weight:bold}.doccard{text-align:center}.muted{color:#aab9cc;font-size:13px}.chartbar{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;align-items:end;height:190px}.barcol{display:grid;align-content:end;text-align:center;gap:8px;height:100%}.bar{background:linear-gradient(#e4c68e,#94703b);border-radius:7px 7px 0 0;min-height:2px}.sectiontitle{font-size:20px;color:#e1c38a}.personhead{display:flex;align-items:center;gap:18px}.avatar{border:1px solid #b99761;border-radius:50%;width:58px;height:58px;display:grid;place-items:center;font-size:24px;color:#e1c38a}dialog{background:#101e31;color:#edf2fa;border:1px solid #506078;border-radius:18px;width:min(1100px,94vw);max-height:90vh;overflow:auto;padding:25px}dialog::backdrop{background:#020711c9}.batch67,.row67{display:grid;gap:12px;min-width:0;margin:14px 0}.row67{padding:14px;border:1px solid #997c47;border-radius:10px;overflow-wrap:anywhere}.batch67 progress{width:100%;accent-color:#ddbc75}.row67 input[type=checkbox]{width:auto;margin-right:10px}.batch67 select,.batch67 input{max-width:100%;min-width:0}.batch67 button[hidden]{display:none!important}fieldset{min-width:0;grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;border:1px solid #405066;border-radius:12px;padding:18px}legend{color:#e4c58d}input,select{min-width:0}#loginbox img{width:76px;float:right}#loginbox a{display:inline-block;margin:8px 0}#loginbox{margin:5vh auto}#loginbox details{margin-top:16px;color:#bacadd}summary{cursor:pointer}#nav{max-width:100%}@media(max-width:720px){#nav{flex-wrap:nowrap;overflow:auto}#nav button{white-space:nowrap}form{grid-template-columns:1fr}.workspace{min-width:0}}.tablewrap td{max-width:360px;white-space:normal;overflow-wrap:anywhere}body{--g:#ecc783;--m:#66dcc5}#loginbox{margin:6vh auto;padding:26px 20px}#loginbox form{margin:22px 0;padding:24px}#loginbox img{width:85px}#loginbox details{line-height:1.6}#install{margin:15px 0;width:100%}.flex71{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}.money{margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}.money .line,.warning .line{border-top:1px solid #43526b;margin-top:15px}.link{background:transparent;color:var(--g);padding:8px 0}.box.warning{padding:16px;border:1px solid #384962;border-left:3px solid var(--g);border-radius:12px;margin-bottom:18px;background:#101d30}.warning .line{margin-top:2px}.money h2{font-size:21px}.card{overflow-wrap:anywhere}.card input{margin-block:10px}#finance71 form{grid-template-columns:1fr}#finance71 label{margin:6px 0}#signals:empty{display:none}#signals{max-height:35vh;overflow:auto}#loginmsg{color:#ffd390}@media(max-width:720px){nav#nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;max-height:155px;overflow:auto}nav#nav button{white-space:normal;font-size:13px;padding:10px}input,select{font-size:16px}h2{font-size:23px}aside h1{display:inline;font-size:24px}aside small{display:none}#logout{position:absolute;right:16px;top:10px;padding:9px 14px}dialog{padding:12px;max-width:95vw}form{padding:14px}}</style><body><section id="loginbox"><img src="images/buya-logo.webp" alt=""><a href="index.html">← BuYa Inspection</a><h1>BuYa</h1><p>INSPECTION MANAGEMENT · V7.1</p><form id="login" method="post"><label>E-posta / Email<input id="email" type="email" required autocomplete="username"></label><label>Şifre / Password<input id="password" type="password" required autocomplete="current-password"></label><button id="submit">Giriş yap · Sign in</button></form><a href="mailto:info@buyainspection.com?subject=BuYa%20portal%20access%20request">Üyelik talebi · Request access ↗</a><button id="install" hidden>Telefona yükle · Install</button><details><summary>Telefona ekle · Add to Home Screen</summary><p>Android’de tarayıcı menüsünden, iPhone’da Paylaş menüsünden Ana Ekrana Ekle seçeneğini kullanın. İnternet bağlantısı gerekir.</p><p>Open your browser’s menu or Share menu and select Add to Home Screen. Internet access is required.</p></details><p id="loginmsg" role="alert"></p></section><main id="app" hidden><aside><h1>BuYa</h1><small>INSPECTION MANAGEMENT</small><nav id="nav"></nav><button id="logout">Çıkış</button></aside><section class="workspace"><header><div><small>OPERATIONS CONTROL CENTER · V7.1</small><h2 id="title"></h2></div><span id="who"></span></header><p id="message" role="status"></p><div id="signals"></div><div id="content"></div></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>if(!window.supabase){document.getElementById('loginmsg').textContent='Bağlantı kurulamadı. İnterneti kontrol edip sayfayı yenileyin.';document.getElementById('submit').disabled=true;throw Error('SDK unavailable')}const db = window.supabase.createClient('https://makfvqxijepkpzpveuqx.supabase.co','sb_publishable_HIAPjOKvGyu5sbcp19SVqQ_XZWwwTS0');
+const routes={admin:'admin.html',staff:'staff.html',customer:'client.html'};
+async function profile(){const {data:{user},error}=await db.auth.getUser();if(error||!user)throw Error('Oturum bulunamadı.');const r=await db.from('profiles').select('id,full_name,role,customer_id').eq('id',user.id).single();if(r.error||!Object.hasOwn(routes,r.data?.role)||(r.data?.role==='customer'&&!r.data.customer_id))throw Error('Yetkili profil bulunamadı.');return r.data;}
+
+'use strict';
+const $=s=>document.querySelector(s);let me, generation=0;
+const services=['Bunker','Discharge','Draft','Lashing','Pre-Loading','Tally','Ultrasonic Hatch Cover Test'];
+const configs={customers:{title:'Müşteriler',fields:[['name','Firma adı','text',true],['contact_person','Yetkili'],['email','E-posta','email'],['phone','Telefon'],['address','Adres']],cols:['name','contact_person','email','phone']},vessels:{title:'Gemiler',fields:[['vessel_name','Gemi adı','text',true],['imo_number','IMO numarası'],['vessel_type','Gemi tipi'],['flag','Bayrak']],cols:['vessel_name','imo_number','vessel_type','flag']},operations:{title:'Operasyonlar',fields:[['customer_id','Müşteri','customers',true],['vessel_id','Gemi','vessels',true],['port','Liman','text',true],['service_type','Hizmet','services',true],['start_date','Başlangıç','date'],['end_date','Bitiş','date'],['description','Açıklama']],cols:['vessel_id','customer_id','port','service_type','status','start_date']},staff:{title:'Personel',fields:[],cols:['profile_id','position','employment_type','is_active']},assignments:{title:'Görevlendirmeler',fields:[['operation_id','Operasyon','operations',true],['staff_id','Personel','staff',true]],cols:['operation_id','staff_id','status','assigned_at']}};
+const names={customer_id:'Müşteri',vessel_id:'Gemi',profile_id:'Personel',staff_id:'Personel',operation_id:'Operasyon',status:'Durum',assigned_at:'Atama tarihi',position:'Pozisyon',employment_type:'Ücret tipi',is_active:'Aktif'};
+function el(tag,text,parent){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(parent)parent.append(x);return x;}
+async function query(table,cols='*'){const r=await db.from(table).select(cols).limit(500);if(r.error)throw r.error;return r.data;}
+function labelFor(t,r){return t==='customers'?r.name:t==='vessels'?shipName(r):t==='profiles'?r.full_name:t==='staff'?(r.position||'Personel')+' · '+r.profile_id:t==='operations'?[r.port,r.service_type,r.id.slice(0,8)].join(' · '):r.id;}
+async function show(key){const token=++generation;$('#message').textContent='Yükleniyor…';$('#content').replaceChildren();for(const b of $('#nav').children)b.classList.toggle('active',b.dataset.key===key);$('#title').textContent=configs[key]?.title||'Genel Bakış';try{if(key==='home'){const results=await Promise.all(['operations','staff','customers','vessels'].map(async t=>{const r=await db.from(t).select('id',{count:'exact',head:true});if(r.error)throw r.error;return r.count;}));if(token!==generation)return;const grid=el('div',undefined,$('#content'));grid.className='cards';['Operasyonlar','Personel','Müşteriler','Gemiler'].forEach((n,i)=>{const c=el('div',undefined,grid);c.className='card';el('div',n,c);el('div',String(results[i]),c).className='number';});}else{const cfg=configs[key];const refs={};const types=new Set(cfg.fields.map(f=>f[2]).filter(t=>configs[t]));if(key==='staff'||key==='assignments')types.add('profiles');if(key==='operations'){types.add('customers');types.add('vessels');}await Promise.all([...types].map(async t=>{refs[t]=await all68(t,t==='profiles'?'id,full_name,role':'*');}));const rows=await query(key);if(token!==generation)return;const display=(t,r)=>t==='staff'?(refs.profiles?.find(p=>p.id===r.profile_id)?.full_name||r.profile_id)+' · '+(r.position||''):labelFor(t,r);if(cfg.fields.length){const form=el('form',undefined,$('#content'));for(const [name,label,type='text',required=false] of cfg.fields){const l=el('label',label,form);let input;if(type==='services'||type==='employment'||refs[type]){input=el('select',undefined,l);el('option','Seçiniz',input).value='';for(const r of type==='services'?services:type==='employment'?['daily','monthly']:refs[type]){if(type==='staff'&&r.is_active===false)continue;if(type==='profiles'&&r.role!=='staff')continue;const opt=el('option',['services','employment'].includes(type)?r:display(type,r),input);opt.value=['services','employment'].includes(type)?r:r.id;}}else{input=el('input',undefined,l);input.type=type;if(type==='number')input.step='0.01';}input.name=name;input.required=required;}const b=el('button','Kaydet',form);if(key==='operations'){b.disabled=true;await narrow68(form);b.disabled=false}form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const payload=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()||null]));if(key==='operations'){payload.created_by=me.id;if(payload.start_date&&payload.end_date&&payload.end_date<payload.start_date)throw Error('Bitiş başlangıçtan önce olamaz.');}if(key==='assignments'){payload.assigned_by=me.id;payload.status='pending';}const r=await db.from(key).insert(payload);if(r.error)throw r.error;await show(key);$('#message').textContent='Kayıt başarıyla oluşturuldu.';}catch(e){$('#message').textContent=e.message;}finally{b.disabled=false;}};}else el('p','Personel listesi. Yeni kullanıcı hesabı ve personel kaydı oluşturma sonraki aşamadadır.',$('#content'));const wrap=el('div',undefined,$('#content'));wrap.className='tablewrap';const table=el('table',undefined,wrap);const head=el('tr',undefined,el('thead',undefined,table));for(const c of cfg.cols)el('th',names[c]||cfg.fields.find(f=>f[0]===c)?.[1]||c,head);const body=el('tbody',undefined,table);for(const r of rows){const tr=el('tr',undefined,body);for(const c of cfg.cols){const t={customer_id:'customers',vessel_id:'vessels',staff_id:'staff',operation_id:'operations',profile_id:'profiles'}[c];const found=refs[t]?.find(x=>x.id===r[c]);el('td',found?display(t,found):String(r[c]??'—'),tr);}}if(!rows.length)el('p','Henüz kayıt yok.',wrap);if(rows.length===500)el('p','İlk 500 kayıt gösteriliyor.',wrap);}$('#message').textContent='';}catch(e){if(token===generation)$('#message').textContent=e.message;}}
+
+
+const shipName=v=>v.vessel_name+(v.imo_number?' · IMO '+v.imo_number:'');
+async function all68(t,cols='*',order='id'){
+ const a=[];
+ for(;;){
+ const page=await result(db.from(t).select(cols).order(order).range(a.length,a.length+249));
+ a.push(...page);if(page.length<250)return a
+ }
+}
+async function links68(){
+ const r=await db.from('buya_fleet68').select('customer_id,vessel_id').limit(1);
+ if(r.error&&['PGRST205','42P01','PGRST002'].includes(r.error.code))return null;
+ if(r.error)throw r.error;
+ const links=[];
+ for(;;){
+ const page=await result(db.from('buya_fleet68').select('customer_id,vessel_id').order('customer_id').order('vessel_id').range(links.length,links.length+249));
+ links.push(...page);if(page.length<250)return links
+ }
+}
+function filter68(root,placeholder){
+ const search=el('input');search.placeholder=placeholder;search.setAttribute('aria-label',placeholder);search.type='search';search.style.marginBottom='14px';
+ const table=root.querySelector('.tablewrap');if(!table)return;
+ table.before(search);search.oninput=()=>{for(const tr of table.querySelectorAll('tbody tr'))tr.hidden=!tr.textContent.toLocaleLowerCase('tr').includes(search.value.toLocaleLowerCase('tr'))}
+}
+async function fleet68(key){
+ const token=++generation,root=el('div'),company=key==='customers';
+ $('#content').replaceChildren(root);$('#title').textContent=configs[key].title;msg('Yükleniyor…');
+ try{
+ const [cs,vs,links,history]=await Promise.all([all68('customers'),all68('vessels'),links68(),all68('operations','id,customer_id,vessel_id')]);
+ if(token!==generation)return;
+ const pairs=[...(links||[]),...history];
+ const ships=id=>vs.filter(v=>pairs.some(p=>p.customer_id===id&&p.vessel_id===v.id));
+ const companies=id=>cs.filter(c=>pairs.some(p=>p.vessel_id===id&&p.customer_id===c.id));
+ cs.sort((a,b)=>a.name.localeCompare(b.name,'tr'));vs.sort((a,b)=>a.vessel_name.localeCompare(b.vessel_name,'tr'));
+ msg(links?'':'Kalıcı gemi bağlantısı için BuYa-V71.sql kurulumu gerekiyor. Şimdilik operasyon geçmişi gösteriliyor.');
+ const f=el('form',undefined,root);
+ function selector(title,rows,initial,label){
+ const x=el('select',undefined,el('label',title,f));el('option',initial,x).value='';
+ for(const row of rows)el('option',label(row),x).value=row.id;
+ return x
+ }
+ const c=selector('Müşteri',cs,company?'+ Yeni müşteri':'Müşteri seçiniz',x=>x.name);c.required=!company;
+ function fields68(k){
+ const box=el('fieldset',undefined,f);el('legend',k==='customers'?'Firma bilgileri':'Gemi bilgileri',box);
+ for(const [name,title,type,req] of configs[k].fields){const x=el('input',undefined,el('label',title,box));x.name=name;x.type=type||'text';x.required=!!req;if(name==='imo_number'){x.pattern='[0-9]{7}';x.inputMode='numeric';x.placeholder='7 rakam'}}
+ return box
+ }
+ const cf=fields68('customers');
+ const v=selector('Gemi',vs,'+ Yeni gemi',shipName);
+ if(company)el('option','Şimdilik yalnız firma kaydet',v).value='none';
+ const vf=fields68('vessels');
+ const b=el('button','Kaydet',f);
+ const sync=()=>{cf.disabled=cf.hidden=!!c.value||!company;vf.disabled=vf.hidden=!!v.value;b.disabled=links===null&&(v.value!=='none'||!!c.value);b.textContent=v.value==='none'?'Firmayı kaydet':c.value?'Gemi bağla':'Firma ve gemiyi kaydet'};
+ if(!links&&company)v.value='none';c.onchange=v.onchange=sync;sync();
+ f.onsubmit=async e=>{
+ e.preventDefault();b.disabled=true;
+ try{
+ const info=box=>Object.fromEntries([...box.querySelectorAll('input')].map(x=>[x.name,x.value.trim()||null]));
+ const customer=c.value?{id:c.value}:info(cf),vessel=v.value?{id:v.value}:info(vf);
+ if(!customer.id&&!customer.name)throw Error('Firma adı gerekli.');
+ if(v.value==='none'){if(c.value)throw Error('Yeni firma seçin.');await result(db.from('customers').insert(customer))}
+ else await result(db.rpc('buya_save_fleet68',{c:customer,v:vessel}));
+ if(token===generation){await fleet68(key);msg('Kayıt tamamlandı.')}
+ }catch(e){if(token===generation)msg(e.message)}finally{sync()}
+ };
+ el('h3',configs[key].title+' · '+(company?cs:vs).length,root);
+ const list=company?cs.map(x=>({...x,related:ships(x.id).map(shipName).join(' • ')||'—'})):vs.map(x=>({...x,related:companies(x.id).map(y=>y.name).join(' • ')||'—'}));
+ tableRows(list,root,company?[['name','Firma'],['related','Gemiler'],['contact_person','Yetkili'],['email','E-posta'],['phone','Telefon']]:[['vessel_name','Gemi'],['imo_number','IMO'],['related','Müşteriler'],['vessel_type','Tip'],['flag','Bayrak']],(row,cell)=>action(cell,company?'Gemi ekle':'Müşteri bağla',()=>{if(company){c.value=row.id;v.value=''}else{v.value=row.id;c.value=''}sync();f.scrollIntoView({block:'start'});(company?v:c).focus()}));
+ filter68(root,'Firma, gemi veya IMO ara')
+ }catch(e){if(token===generation)msg(e.message)}
+}
+async function customer68(k,root){
+ if(me.role!=='customer'||!me.customer_id)throw Error('Access denied');const r=await db.rpc('buya_cases68');
+ if(r.error&&!['PGRST202','42883'].includes(r.error.code))throw r.error;
+ const legacy=!!r.error;
+ const rows=legacy?await result(db.rpc('buya_customer_operations')):r.data;
+ const cases=rows.filter(x=>!x.customer_id||x.customer_id===me.customer_id).map(o=>({...o,vessel:o.vessel||o.vessel_name||'—',imo:o.imo||o.imo_number||'—',ref:(o.id||o.operation_id||'').slice(0,8)}));
+ if(k==='Operations'){
+ tableRows(cases,root,[['ref','Ref.'],['vessel','Vessel'],['imo','IMO'],['port','Port'],['service_type','Service'],['status','Status'],['arrival_time','Arrival'],['berthing_time','Berthing'],['operation_start_time','Start'],['operation_end_time','End']]);
+ }else{
+ const ids=cases.map(x=>x.id||x.operation_id).filter(Boolean);
+ const reports=ids.length?await result(db.from('operation_files').select('file_name,file_path,operation_id').eq('customer_visible',true).in('operation_id',ids)):[];
+ if(legacy&&!ids.length)el('p','Please contact the operations desk for report access.',root);
+ tableRows(reports.map(f=>{const o=cases.find(x=>(x.id||x.operation_id)===f.operation_id);return {...f,vessel:o?.vessel,port:o?.port,ref:o?.ref}}),root,[['ref','Ref.'],['vessel','Vessel'],['port','Port'],['file_name','Shared file']],(f,cell)=>action(cell,'Open',()=>openFile(f.file_path,cell)));
+ }
+ filter68(root,'Search vessel, reference or port');
+ const a=el('a','Contact operations ↗',root);a.href='mailto:info@buyainspection.com';
+}
+async function narrow68(form){
+ const customer=form.elements.customer_id,vessel=form.elements.vessel_id;
+ const original=[...vessel.options];vessel.disabled=true;
+ const [links,history]=await Promise.all([links68(),all68('operations','id,customer_id,vessel_id')]);
+ if(!links){vessel.disabled=false;return}
+ const pairs=links.concat(history);
+ function refresh(){
+ vessel.replaceChildren(...original.filter(x=>!x.value||pairs.some(p=>p.customer_id===customer.value&&p.vessel_id===x.value)));
+ vessel.value='';vessel.disabled=false;
+ vessel.options[0].textContent=!customer.value?'Önce müşteri seçin':vessel.options.length===1?'Gemiler menüsünden bağlayın':'Gemi seçin';
+ }
+ customer.onchange=refresh;refresh()
+}
+
+const originalShow=show;
+const extraMenus={bills71:'Teklif ve fatura',profit71:'Gemi kârlılığı',time71:'Bitiş takibi',documents:'Personel Evrakları',expiry:'Evrak Uyarıları',shifts:'Vardiyalar',overtime_records:'Fazla Mesai',leave_requests:'İzinler',salary_records:'Maaş ve Ödemeler',notifications:'Bildirimler',survey_requests:'Survey Talepleri',operation_files:'Operasyon Dosyaları',checklist_responses:'Kontrol Listeleri'};
+configs.staff.fields=[['profile_id','Mevcut kullanıcı profili','profiles',true],['position','Pozisyon'],['employment_type','Ücret tipi','employment',true],['daily_wage','Günlük ücret','number'],['monthly_salary','Aylık ücret','number'],['overtime_hourly_rate','Saatlik mesai','number']];
+configs.profiles={title:'Profiller',fields:[],cols:['full_name','role']};
+// Extend existing form options and restrict profile choices to staff.
+async function result(p){const r=await p;if(r.error)throw r.error;return r.data;}
+function msg(s){$('#message').textContent=s;}
+function action(parent,label,fn){const b=el('button',label,parent);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){msg(e.message);}finally{b.disabled=false;}};return b;}
+function tableRows(rows,parent,cols,actions){const w=el('div',undefined,parent);w.className='tablewrap';const t=el('table',undefined,w);const h=el('tr',undefined,el('thead',undefined,t));cols.forEach(c=>el('th',c[1],h));if(actions)el('th','İşlem',h);for(const r of rows){const tr=el('tr',undefined,t);cols.forEach(c=>el('td',String(r[c[0]]??'—'),tr));if(actions)actions(r,el('td',undefined,tr));}if(!rows.length)el('p','Henüz kayıt yok.',w);}
+async function openFile(path,cell){const d=await result(db.storage.from('buya-private-files').createSignedUrl(path,60));const a=el('a',cell?'View file ↗':'Dosyayı aç',cell||document.querySelector('dialog[open]')||$('#content'));a.href=d.signedUrl;a.target='_blank';a.rel='noopener';}
+async function documents(root,selected){const [staff,profiles,requirements,docs]=await Promise.all([query('staff'),query('profiles'),query('staff_document_requirements'),query('staff_documents')]);if(!root.isConnected)return;const form=el('form',undefined,root);function field(n,label,type,opts){const l=el('label',label,form);const x=el(opts?'select':'input',undefined,l);x.name=n;if(opts){el('option','Seçiniz',x).value='';for(const [v,s] of opts)el('option',s,x).value=v;}else x.type=type;return x;}field('staff_id','Personel','',staff.filter(s=>!selected||s.id===selected.id).map(s=>[s.id,profiles.find(p=>p.id===s.profile_id)?.full_name||s.id])).required=true;if(selected){form.elements.staff_id.value=selected.id;form.elements.staff_id.closest('label').hidden=true;}const typ=field('document_type','Evrak türü','',requirements.map(r=>[r.document_type,r.document_name]));typ.required=true;field('issue_date','Düzenleme tarihi','date');field('expiry_date','Geçerlilik tarihi','date');field('notes','Not','text');const file=field('file','Dosya','file');file.required=true;file.accept='.pdf,.jpg,.jpeg,.png';const b=el('button','Evrakı kaydet',form);form.onsubmit=async e=>{e.preventDefault();b.disabled=true;let path;try{const f=new FormData(form),req=requirements.find(r=>r.document_type===f.get('document_type')),upload=file.files[0];if(req.requires_expiry&&!f.get('expiry_date'))throw Error('Geçerlilik tarihi zorunlu.');if(upload.size>20*1024*1024)throw Error('En fazla 20 MB.');path=`staff-documents/${f.get('staff_id')}/${crypto.randomUUID()}-${upload.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;await result(db.storage.from('buya-private-files').upload(path,upload));try{await result(db.from('staff_documents').insert({staff_id:f.get('staff_id'),document_type:req.document_type,document_name:req.document_name,issue_date:f.get('issue_date')||null,expiry_date:f.get('expiry_date')||null,notes:f.get('notes')||null,file_path:path}));}catch(err){await db.storage.from('buya-private-files').remove([path]);throw err;}if(selected)await personDetail(selected);else await navigate('documents');msg('Evrak kaydedildi.');}catch(e){msg(e.message);}finally{b.disabled=false;}};tableRows(docs.filter(d=>!selected||d.staff_id===selected.id).map(d=>({...d,person:profiles.find(p=>p.id===staff.find(s=>s.id===d.staff_id)?.profile_id)?.full_name||d.staff_id})),root,[['person','Personel'],['document_name','Evrak'],['expiry_date','Son tarih']],(r,c)=>{if(r.file_path)action(c,'Görüntüle',()=>openFile(r.file_path));});}
+const colsMap={shifts:[['staff_id','Personel'],['shift_date','Tarih'],['start_time','Başlangıç'],['end_time','Bitiş'],['status','Durum']],overtime_records:[['staff_id','Personel'],['total_minutes','Dakika'],['status','Durum']],leave_requests:[['staff_id','Personel'],['start_date','Başlangıç'],['end_date','Bitiş'],['status','Durum']],salary_records:[['staff_id','Personel'],['total_pay','Toplam'],['currency','Para birimi'],['payment_status','Durum']],notifications:[['title','Başlık'],['message','Mesaj'],['created_at','Tarih']],survey_requests:[['vessel_name','Gemi'],['port','Liman'],['service_type','Hizmet'],['status','Durum']],operation_files:[['file_name','Dosya'],['customer_visible','Müşteriye açık']],checklist_responses:[['operation_id','Operasyon'],['template_id','Madde'],['is_completed','Tamamlandı'],['notes','Not']]};
+async function navigate(k){if(me.role==='admin'&&k==='staff')return manageStaff();if(me.role==='admin'&&!extraMenus[k])return originalShow(k);++generation;const root=el('div');$('#content').replaceChildren(root);$('#title').textContent=extraMenus[k]||k;msg('Yükleniyor…');try{if(k==='documents')await documents(root);else if(k==='expiry'){for(const [t,title] of [['buya_document_status','Geçerlilik durumu'],['buya_missing_staff_documents','Eksik evraklar']]){el('h3',title,root);const rows=await query(t);tableRows(rows,root,Object.keys(rows[0]||{}).map(x=>[x,x]));}}else if(me.role==='staff')await staffPage(k,root);else if(me.role==='customer')await customerPage(k,root);else{const rows=await query(k);tableRows(rows,root,colsMap[k],(r,c)=>{if(k==='operation_files'){action(c,'Aç',()=>openFile(r.file_path));action(c,r.customer_visible?'Gizle':'Müşteriye aç',async()=>{await result(db.from(k).update({customer_visible:!r.customer_visible}).eq('id',r.id));await navigate(k);});}if(k==='overtime_records'&&r.status==='pending')for(const s of ['approved','rejected'])action(c,s==='approved'?'Onayla':'Reddet',async()=>{await result(db.from(k).update({status:s,approved_by:me.id,approved_at:new Date().toISOString()}).eq('id',r.id).eq('status','pending'));await navigate(k);});if(k==='salary_records'){if(r.payment_status==='pending')action(c,'Onayla',async()=>{await result(db.rpc('buya_approve_salary',{p_salary_id:r.id}));await navigate(k);});if(r.payment_status==='approved')action(c,'Ödendi',async()=>{await result(db.rpc('buya_mark_salary_paid',{p_salary_id:r.id}));await navigate(k);});}});if(k==='salary_records')action(root,'Excel uyumlu CSV',async()=>{const rows=await query('buya_payroll_export');if(!rows.length)throw Error('Kayıt yok.');const keys=Object.keys(rows[0]);const esc=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';const blob=new Blob(['\ufeff'+[keys,...rows.map(r=>keys.map(k=>r[k]))].map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='BuYa-maas.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}if(root.isConnected)msg('');}catch(e){if(root.isConnected)msg(e.message);}}
+async function staffPage(k,root){if(k==='Görevlerim'){const rows=await query('assignments');tableRows(rows,root,[['operation_id','Operasyon'],['status','Durum']],(r,c)=>{if(r.status==='pending')for(const s of ['accepted','rejected'])action(c,s==='accepted'?'Kabul et':'Reddet',async()=>{await result(db.rpc('buya_respond_assignment',{p_assignment_id:r.id,p_response:s}));await navigate(k);});if(['accepted','active'].includes(r.status)){action(c,'Kontrol listesi',async()=>{const rows=await result(db.from('checklist_responses').select('*').eq('operation_id',r.operation_id));const templates=await query('checklist_templates');const panel=el('div',undefined,root);el('h3','Survey kontrol listesi',panel);tableRows(rows.map(x=>({...x,item:templates.find(t=>t.id===x.template_id)?.item_name||x.template_id})),panel,[['item','Madde'],['is_completed','Tamamlandı']],(x,cell)=>action(cell,x.is_completed?'Eksik işaretle':'Tamamlandı işaretle',async()=>{await result(db.rpc('buya_complete_checklist',{p_response_id:x.id,p_is_completed:!x.is_completed,p_notes:null}));await navigate(k);}));});action(c,'Vardiya başlat',async()=>{await result(db.rpc('buya_start_shift',{p_operation_id:r.operation_id}));msg('Vardiya başladı.');});const f=el('input',undefined,c);f.type='file';action(c,'Dosya yükle',async()=>{if(!f.files.length)throw Error('Dosya seçiniz.');const file=f.files[0],path=`operations/${r.operation_id}/${me.id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;await result(db.storage.from('buya-private-files').upload(path,file));await result(db.rpc('buya_register_operation_file',{p_operation_id:r.operation_id,p_file_path:path}));msg('Dosya kaydedildi.');});}});}else if(k==='Vardiyalarım'){tableRows(await query('shifts'),root,colsMap.shifts,(r,c)=>{if(r.status==='active')action(c,'Vardiya bitir',async()=>{await result(db.rpc('buya_end_shift',{p_shift_id:r.id}));await navigate(k);});});}else tableRows(await result(db.from('notifications').select('*').eq('user_id',me.id)),root,colsMap.notifications);}
+const customerPage=customer68;
+async function manageStaff(){
+ const token=++generation; const root=$('#content');root.replaceChildren();$('#title').textContent='Personel Yönetimi';for(const b of $('#nav').children)b.classList.toggle('active',b.dataset.key==='staff');msg('Yükleniyor…');
+ try{const [staff,profiles]=await Promise.all([query('staff'),query('profiles')]);if(token!==generation)return;msg('');el('h3','Yeni personel ve kullanıcı hesabı',root);const form=el('form',undefined,root);
+ const fields=[['full_name','Adı Soyadı','text'],['email','E-posta','email'],['password','Geçici şifre (en az 12 karakter)','password'],['phone','Telefon','tel'],['position','Pozisyon','text'],['employment_type','Ücret tipi','select'],['daily_wage','Günlük ücret (TL)','number'],['monthly_salary','Aylık ücret (TL)','number'],['overtime_hourly_rate','Saatlik mesai (TL)','number']];
+ for(const [name,label,type] of fields){const l=el('label',label,form),x=el(type==='select'?'select':'input',undefined,l);x.name=name;if(type==='select'){el('option','Seçiniz',x).value='';el('option','Günlük',x).value='daily';el('option','Aylık',x).value='monthly';}else{x.type=type;if(type==='number'){x.min='0';x.step='0.01';x.value='0';}if(type==='password'){x.minLength=12;x.autocomplete='new-password';}}x.required=['full_name','email','password','position','employment_type'].includes(name);}
+ const b=el('button','Personel ve hesap oluştur',form);b.type='submit';form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const body=Object.fromEntries(new FormData(form));if(location.protocol==='file:')throw Error('Dosyayı Live Server üzerinden http://127.0.0.1 adresinde açın.');const {data,error}=await db.functions.invoke('smart-service',{body});if(error){let detail;try{detail=await error.context?.json();}catch{}throw Error(detail?.error||('Fonksiyon bağlantısı: '+error.message+' — Supabase fonksiyon URL ve OPTIONS durumunu kontrol edin.'));}if(!data?.success)throw Error(data?.error||'Kayıt doğrulanamadı.');form.reset();if(token===generation){await manageStaff();msg('Personel oluşturuldu. E-posta doğrulaması henüz tamamlanmadı.');}}catch(e){if(token===generation)msg(e.message);}finally{b.disabled=false;}};
+ el('h3','Personel listesi',root);tableRows(staff.map(r=>({...r,person:profiles.find(p=>p.id===r.profile_id)?.full_name||r.profile_id,employment_type:r.employment_type==='daily'?'Günlük':'Aylık'})),root,[['person','Adı Soyadı'],['position','Pozisyon'],['employment_type','Ücret tipi'],['is_active','Aktif']],(r,c)=>action(c,'Personel dosyasını aç',()=>personDetail(r)));
+ }catch(e){if(token===generation)msg(e.message);}}
+
+
+function dayLeft(date){if(!date)return null;const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));const today=parts.year+'-'+parts.month+'-'+parts.day;return Math.round((Date.parse(date.slice(0,10)+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);}
+function docState(req,docs){const candidates=docs.filter(d=>d.document_type===req.document_type&&d.file_path).sort((a,b)=>(b.expiry_date||'').localeCompare(a.expiry_date||''));const d=candidates[0];if(!d)return {label:req.is_required?'Eksik':'İsteğe bağlı',tone:req.is_required?'#ef4444':'#8292a8',fill:0,alert:!!req.is_required};const days=dayLeft(d.expiry_date);if(days===null)return {label:req.requires_expiry?'Tarih eksik':'Süresiz',tone:req.requires_expiry?'#ef4444':'#22c55e',fill:req.requires_expiry?0:100,alert:!!req.requires_expiry};const total=d.issue_date?Math.max(1,Math.round((Date.parse(d.expiry_date)-Date.parse(d.issue_date))/86400000)):365;return {label:days<0?'Süresi doldu':days+' gün',tone:days<=10?'#ef4444':days<=30?'#eab308':'#22c55e',fill:Math.max(0,Math.min(100,days/total*100)),alert:days<=30};}
+async function personDetail(person){if(me.role!=='admin')return;document.querySelector('#personDialog')?.remove();const dialog=el('dialog',undefined,document.body);dialog.id='personDialog';action(dialog,'Kapat',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());const root=el('div',undefined,dialog);dialog.showModal();try{const [docs,reqs]=await Promise.all([result(db.from('staff_documents').select('*').eq('staff_id',person.id)),query('staff_document_requirements')]);if(!dialog.isConnected)return;const h=el('div',undefined,root);h.className='personhead';el('div',(person.person||'P').slice(0,1).toUpperCase(),h).className='avatar';el('h2',person.person||'Personel dosyası',h);el('p',person.position||'',root).className='muted';const grid=el('div',undefined,root);grid.className='cards';for(const req of reqs){const st=docState(req,docs),c=el('div',undefined,grid);c.className='card doccard';el('strong',req.document_name,c);const ring=el('div',undefined,c);ring.className='ring';ring.style.setProperty('--tone',st.tone);ring.style.setProperty('--fill',st.fill+'%');el('span',st.label,ring);el('small',req.is_required?'Zorunlu':'İsteğe bağlı',c);}el('h3','Eksik veya süresi yaklaşan evraklar',root);for(const req of reqs){const st=docState(req,docs);if(st.alert)el('p',req.document_name+' — '+st.label,root).style.color=st.tone;}const upload=el('section',undefined,root);root.insertBefore(upload,grid);el('h3','Yeni evrak ekle / mevcut evraklar',upload);await documents(upload,person);}catch(e){el('p',e.message,root);}}
+async function dashboard65(){const token=++generation;const root=el('div');$('#content').replaceChildren(root);$('#title').textContent='Operasyon Kontrol Merkezi';msg('Yükleniyor…');try{const [ops,staff,customers,vessels,docs,reqs,checks,profiles]=await Promise.all(['operations','staff','customers','vessels','staff_documents','staff_document_requirements','checklist_responses','profiles'].map(t=>query(t)));if(token!==generation)return;const alerts=[];for(const p of staff.filter(x=>x.is_active))for(const req of reqs){const st=docState(req,docs.filter(d=>d.staff_id===p.id));if(st.alert)alerts.push({person:profiles.find(x=>x.id===p.profile_id)?.full_name||p.id,document:req.document_name,status:st.label,staff:p});}const grid=el('div',undefined,root);grid.className='cards';for(const [n,v] of [['Operasyonlar',ops.length],['Aktif personel',staff.filter(x=>x.is_active).length],['Müşteriler',customers.length],['Gemiler',vessels.length],['Evrak uyarıları',alerts.length],['Açık kontrol maddesi',checks.filter(x=>!x.is_completed).length]]){const c=el('div',undefined,grid);c.className='card';el('small',n,c);el('div',String(v),c).className='number';}const c=el('div',undefined,root);c.className='card';el('h3','Son 6 ay · Açılan operasyonlar',c);const bars=el('div',undefined,c);bars.className='chartbar';const months=Array.from({length:6},(_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+i);return {label:d.toLocaleDateString('tr-TR',{month:'short'}),count:ops.filter(o=>String(o.created_at||'').slice(0,7)===`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`).length};});const max=Math.max(1,...months.map(m=>m.count));for(const m of months){const col=el('div',undefined,bars);col.className='barcol';el('strong',String(m.count),col);const bar=el('div',undefined,col);bar.className='bar';bar.style.height=(m.count/max*125)+'px';el('small',m.label,col);}el('h3','Personel evrak uyarıları',root);tableRows(alerts,root,[['person','Personel'],['document','Evrak'],['status','Durum']],(r,c)=>action(c,'Dosya',()=>personDetail({...r.staff,person:r.person})));el('h3','Gemi bazında kontrol listeleri',root);tableRows(ops.map(o=>({...o,vessel:vessels.find(v=>v.id===o.vessel_id)?.vessel_name||o.vessel_id,missing:checks.filter(x=>x.operation_id===o.id&&!x.is_completed).length})),root,[['vessel','Gemi'],['service_type','Survey'],['missing','Açık madde']],(r,c)=>action(c,'Kontrol merkezi',()=>operationDetail(r)));el('p','Listeler ilk 500 kayıtla sınırlıdır. Grafik gerçek kayıtları gösterir.',root).className='muted';msg('');}catch(e){msg(e.message);}}
+async function operationDetail(op){const root=el('div');$('#content').replaceChildren(root);$('#title').textContent='Survey kontrol merkezi';action(root,'Geri',()=>navigate('home'));try{const [checks,templates,assignments,staff,files]=await Promise.all([result(db.from('checklist_responses').select('*').eq('operation_id',op.id)),query('checklist_templates'),result(db.from('assignments').select('*').eq('operation_id',op.id)),query('staff'),result(db.from('operation_files').select('*').eq('operation_id',op.id))]);el('h3',(op.vessel||op.port)+' · '+op.service_type,root);const missing=checks.filter(x=>!x.is_completed);tableRows(checks.map(x=>({...x,item:templates.find(t=>t.id===x.template_id)?.item_name||x.template_id,state:x.is_completed?'Tamamlandı':'Eksik'})),root,[['item','Kontrol maddesi'],['state','Durum'],['notes','Not']]);if(!checks.length)el('p','Kontrol listesi oluşmamış; şablon eşleşmesini kontrol edin.',root);el('h3','Yüklenen dosyalar',root);tableRows(files,root,[['file_name','Dosya']],(r,c)=>action(c,'Görüntüle',()=>openFile(r.file_path)));el('p','Kontrol maddesiyle birlikte yüklenen kanıtları da inceleyin.',root).className='muted';action(root,'Atanmış surveyorlere eksik madde bildirimi gönder',async()=>{if(!missing.length)throw Error('Eksik kontrol maddesi yok.');const ids=[...new Set(assignments.filter(a=>['accepted','active','pending'].includes(a.status)).map(a=>staff.find(s=>s.id===a.staff_id&&s.is_active)?.profile_id).filter(Boolean))];if(!ids.length)throw Error('Atanmış aktif surveyor yok.');await result(db.from('notifications').insert(ids.map(user_id=>({user_id,title:'Eksik survey kontrol maddeleri',message:(op.vessel||op.port)+' · '+op.service_type+': '+missing.map(x=>templates.find(t=>t.id===x.template_id)?.item_name||'Kontrol maddesi').join(', '),is_read:false}))));msg('Uygulama içi bildirim kaydedildi.');});}catch(e){msg(e.message);}}
+const navigate64=navigate;navigate=async function(k){if(!me||![...$('#nav').children].some(x=>x.dataset.key===k))return;for(const b of $('#nav').children)b.classList.toggle('active',b.dataset.key===k);if(me.role==='admin'&&['bills71','profit71','time71'].includes(k))return page71(k);if(me.role==='admin'&&['customers','vessels'].includes(k))return fleet68(k);if(me.role==='admin'&&k==='home')return dashboard65();return navigate64(k);};
+
+async function upload66(op,file){if(!file)throw Error('Dosya seçiniz.');const path=`operations/${op}/${me.id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;await result(db.storage.from('buya-private-files').upload(path,file));await result(db.rpc('buya_register_operation_file',{p_operation_id:op,p_file_path:path}));return path;}
+async function sendEvidence67(operation,item){
+ if(item.done)return;
+ if(!item.path)item.path='operations/'+operation+'/'+me.id+'/'+crypto.randomUUID()+'-'+item.file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+ if(!item.stored){
+  await result(db.storage.from('buya-private-files').upload(item.path,item.file));
+  item.stored=true;
+ }
+ if(!item.registered){
+  await result(db.rpc('buya_register_operation_file',{p_operation_id:operation,p_file_path:item.path}));
+  item.registered=true;
+ }
+ await result(db.rpc('buya_link_evidence66',{p_response_id:item.response,p_file_path:item.path}));
+ item.done=true;
+}
+function batch67(card,operation,checks,templates){
+ if(!checks.length){el('p','Bu operasyona kontrol maddesi tanımlanmamış. Yöneticiye bildiriniz.',card);return}
+ const wrap=el('div',undefined,card);wrap.className='batch67';
+ const queue=[];
+ function select(parent){
+  const s=el('select',undefined,parent);
+  el('option','Kontrol maddesi seçiniz',s).value='';
+  for(const c of checks)el('option',(templates.find(t=>t.id===c.template_id)?.item_name||c.id)+(c.is_completed?' ✓':''),s).value=c.id;
+  return s;
+ }
+ const picker=el('input',undefined,el('label','Fotoğraf veya evrak ekle',wrap));picker.type='file';picker.multiple=true;
+ const common=select(el('label','Toplu eşleştirme',wrap));
+ const assign=action(wrap,'Seçilenlere uygula',async()=>{
+  if(!common.value)return say('Önce kontrol maddesi seçiniz.');
+  let n=0;
+  for(const x of queue)if(!x.done&&x.tick.checked){x.sel.value=common.value;n++}
+  say(n?n+' dosya eşleştirildi. Yüklemek için aşağıdaki düğmeye basın.':'En az bir dosya işaretleyin.');
+ });
+ const list=el('div',undefined,wrap);
+ const summary=el('p','',wrap);summary.setAttribute('role','status');
+ const bar=el('progress',undefined,wrap);bar.max=1;bar.value=0;
+ const say=s=>summary.textContent=s;
+ const status=()=>{const n=queue.filter(x=>x.done).length;bar.max=queue.length||1;bar.value=n;say(n+' / '+queue.length+' tamamlandı. İşaretler yalnızca toplu eşleştirme içindir. Yükleme tüm bekleyen dosyaları kapsar.');send.hidden=queue.length===n;};
+ const send=action(wrap,'Bekleyen dosyaları yükle',async()=>{
+  const pending=queue.filter(x=>!x.done);
+  if(pending.some(x=>!x.sel.value))return say('Her bekleyen dosya için kontrol maddesi seçiniz.');
+  const controls=[picker,common,assign,...pending.flatMap(x=>[x.sel,x.tick,x.remove])];
+  controls.forEach(c=>c.disabled=true);
+  const warn=e=>{e.preventDefault();e.returnValue=''};
+  window.addEventListener('beforeunload',warn);
+  let failed=0;
+  try{
+   for(const x of pending){
+    x.response=x.sel.value;x.note.textContent='Yükleniyor…';
+    try{await sendEvidence67(operation,x);x.note.textContent='✓ Eşleştirildi';x.tick.checked=false;x.file=null}
+    catch(e){failed++;x.note.textContent=(x.registered?'Eşleştirme':x.stored?'Kayıt':'Yükleme')+' hatası · '+(e.message||'Tekrar deneyin.')}
+    status();
+   }
+  }finally{
+   window.removeEventListener('beforeunload',warn);
+   picker.disabled=common.disabled=assign.disabled=false;
+   for(const x of pending)if(!x.done){x.sel.disabled=x.tick.disabled=false;x.remove.disabled=!!x.stored}
+  }
+  if(failed){send.textContent='Başarısız dosyaları tekrar dene';say(failed+' dosya tamamlanamadı. Bu ekrandan ayrılmadan tekrar deneyin.');return}
+  say('Tüm dosyalar eşleştirildi. Kontrol listesini yenileyebilirsiniz.');
+ });
+ action(wrap,'Kontrol listesini yenile',async()=>{if(queue.some(x=>!x.done))return say('Önce bekleyen yüklemeleri tamamlayın.');await navigate('Görevlerim')});
+ picker.onchange=()=>{
+  let skipped=0;
+  for(const f of picker.files){
+   const key=JSON.stringify([f.name,f.size,f.lastModified]);
+   if(!f.size||queue.some(x=>x.key===key)){skipped++;continue}
+   const row=el('div',undefined,list);row.className='row67';
+   const l=el('label',undefined,row),tick=el('input',undefined,l);tick.type='checkbox';tick.checked=true;
+   el('span',f.name+' · '+(f.size/1048576).toFixed(2)+' MB',l);
+   const sel=select(row);sel.setAttribute('aria-label',f.name+' kontrol maddesi');
+   const note=el('span','Bekliyor',row);
+   const remove=action(row,'Çıkar',async()=>{queue.splice(queue.indexOf(x),1);row.remove();status()});
+   const x={file:f,key,sel,tick,note,remove};queue.push(x)
+  }
+  picker.value='';send.textContent='Bekleyen dosyaları yükle';status();
+  if(skipped)summary.textContent+=' '+skipped+' boş veya tekrarlanan dosya atlandı.';
+ };
+ status();
+}
+
+const oldStaffPage=staffPage;
+staffPage=async function(k,root){if(k==='Evraklarım'){
+const mine=await result(db.from('staff').select('id').eq('profile_id',me.id).eq('is_active',true).single());
+const [reqs,docs]=await Promise.all([query('staff_document_requirements'),result(db.from('staff_documents').select('document_type,issue_date,expiry_date,file_path').eq('staff_id',mine.id))]);
+if(!reqs.length)el('p','Evrak listesi bulunamadı. Yöneticiye başvurun.',root);
+const grid=el('div',undefined,root);grid.className='cards';for(const req of reqs){const st=docState(req,docs),c=el('div',undefined,grid);c.className='card doccard';el('strong',req.document_name,c);const ring=el('div',undefined,c);ring.className='ring';ring.style.setProperty('--tone',st.tone);ring.style.setProperty('--fill',st.fill+'%');el('span',st.label,ring)}return}
+if(k==='Vardiyalarım'){const mine=await result(db.from('staff').select('id').eq('profile_id',me.id).single());tableRows(await result(db.from('shifts').select('*').eq('staff_id',mine.id).order('shift_date',{ascending:false})),root,colsMap.shifts);el('p','Giriş ve çıkış fotoğrafı için Görevlerim ekranını kullanın.',root);return;}if(k!=='Görevlerim')return oldStaffPage(k,root);const mine=await result(db.from('staff').select('id').eq('profile_id',me.id).eq('is_active',true).single());const rows=await result(db.from('assignments').select('*').eq('staff_id',mine.id));const ops=rows.length?await result(db.from('operations').select('id,vessel_id,port,service_type').in('id',rows.map(r=>r.operation_id))):[];const vessels=ops.length?await result(db.from('vessels').select('id,vessel_name').in('id',ops.map(o=>o.vessel_id))):[];for(const r of rows){const op=ops.find(o=>o.id===r.operation_id),v=vessels.find(v=>v.id===op?.vessel_id);const card=el('section',undefined,root);card.className='card';el('h3',v?.vessel_name||'Gemi görevi',card);el('p',[op?.port,op?.service_type,r.status].filter(Boolean).join(' · '),card);if(r.status==='pending'){for(const state of ['accepted','rejected'])action(card,state==='accepted'?'Görevi kabul et':'Görevi reddet',async()=>{await result(db.rpc('buya_respond_assignment',{p_assignment_id:r.id,p_response:state}));await navigate(k);});}if(!['accepted','active'].includes(r.status))continue;const shifts=await result(db.from('shifts').select('*').eq('staff_id',mine.id).eq('operation_id',r.operation_id));const active=shifts.find(x=>x.status==='active');el('h3',active?'Limandan çıkış':'Limana giriş',card);const photo=el('input',undefined,card);photo.type='file';photo.accept='image/*';photo.setAttribute('capture','environment');action(card,active?'Fotoğrafla vardiyayı bitir':'Fotoğrafla vardiyayı başlat',async()=>{const f=photo.files[0];if(!f||!f.type.startsWith('image/'))throw Error('Fotoğraf seçiniz.');const path=await upload66(r.operation_id,f);await result(db.rpc('buya_shift_photo66',{p_operation_id:r.operation_id,p_file_path:path,p_shift_id:active?.id||null}));await navigate(k);});el('h3','Toplu survey fotoğrafı ve evrak yükleme',card);const checks=await result(db.from('checklist_responses').select('*').eq('operation_id',r.operation_id));const templates=await query('checklist_templates');batch67(card,r.operation_id,checks,templates);tableRows(checks.map(c=>({...c,item:templates.find(t=>t.id===c.template_id)?.item_name||c.id,state:c.is_completed?'Tamamlandı':'Eksik'})),card,[['item','Kontrol maddesi'],['state','Durum']]);}if(!rows.length)el('p','Henüz görevlendirme yok.',root);};
+let role=1,ops=[],ships=[],clients=[],accounts=[],clocks=[]
+const iso=d=>new Date(Date.now()+10800000+d*86400000).toISOString().slice(0,10)
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const btn=(t,fn,c='')=>'<button type="button" class="'+c+'" onclick="'+fn+'">'+t+'</button>'
+const pill=(t,c='var(--m)')=>'<span style="color:'+c+'">'+esc(t)+'</span>'
+const card=s=>'<section class="card">'+s+'</section>',grid=s=>'<div class="cards money">'+s+'</div>',row=(a,b)=>'<div class="flex71"><span>'+a+'</span><span>'+b+'</span></div>'
+const val=id=>$('#'+id).value.trim()
+const input=(t,id,type='text',v='')=>'<label>'+t+'<input id="'+id+'" required type="'+type+'" value="'+esc(v)+'" '+(type==='number'?'min="0" step="0.01"':'')+'></label>'
+const pick=(t,id,arr,k=0)=>'<label>'+t+'<select required id="'+id+'">'+arr.map((x,i)=>'<option value="'+i+'" '+(i===k?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'
+function go(p){navigate(p===18?'time71':'profit71')}
+function reset71(){role=1;ops=[];ships=[];clients=[];accounts=[];clocks=[];$('#finance71')?.remove()}
+async function load71(){
+ const actor=me?.id
+ if(!actor||me.role!=='admin')return
+ const [os,vs,cs,records]=await Promise.all([all68('operations','id,vessel_id,customer_id,port,service_type'),all68('vessels','id,vessel_name'),all68('customers','id,name'),all68('buya_admin71')])
+ if(actor!==me?.id)return
+ role=0;ships=vs.map(x=>x.vessel_name);clients=cs.map(x=>x.name)
+ ops=os.map(x=>({...x,ship:vs.findIndex(v=>v.id===x.vessel_id),client:cs.findIndex(c=>c.id===x.customer_id)}))
+ const restore=k=>records.filter(x=>x.category===k).map(x=>({...x.payload,id:x.id,revision:x.revision,op:ops.findIndex(o=>o.id===x.operation_id)})).filter(x=>x.op>=0)
+ accounts=restore('money');clocks=restore('clock')
+}
+function form(title,markup,fn){
+ if(role||me?.role!=='admin')return
+ if(!ops.length){msg('Önce Operasyonlar bölümünden bir kayıt oluşturun.');return}
+ const dlg=el('dialog',undefined,document.body);dlg.id='finance71';dlg.onclose=()=>dlg.remove()
+ action(dlg,'Kapat',()=>dlg.close());el('h2',title,dlg)
+ const f=el('form',undefined,dlg);f.innerHTML=markup
+ const save=el('button','Kaydet',f),note=el('p','',dlg)
+ save.type='submit'
+ f.onsubmit=async e=>{
+ e.preventDefault();if(role||me?.role!=='admin'||save.disabled)return
+ const old=[accounts.slice(),clocks.slice()]
+ if(fn()===false)return
+ const arr=accounts.some((v,i)=>v!==old[0][i])?accounts:clocks
+ const cat=arr===accounts?'money':'clock',before=old[cat==='money'?0:1],i=arr.findIndex((v,j)=>v!==before[j])
+ const {op,...payload}=arr[i],previous=before[i],operation_id=ops[op].id
+ accounts=old[0];clocks=old[1];save.disabled=true
+ try{
+ const table=db.from('buya_admin71')
+ const req=previous?table.update({payload,operation_id,revision:previous.revision+1}).eq('id',previous.id).eq('revision',previous.revision):table.insert({category:cat,payload,operation_id})
+ await result(req.select('id').single());dlg.close();await navigate($('#nav .active')?.dataset.key||'home')
+ }catch(err){note.textContent=err.code==='23505'?'Fatura numarası kayıtlı.':err.message+' · Kaydı yenileyip kontrol edin.'}finally{save.disabled=false}
+ }
+ dlg.showModal()
+}
+async function page71(key){
+ const token=++generation;$('#title').textContent=extraMenus[key];$('#content').replaceChildren();msg('Yükleniyor…')
+ try{await load71();if(token!==generation||role)return
+ const r=el('div',undefined,$('#content'))
+ action(r,key==='time71'?'+ Bitiş saati':'+ Mali kayıt',()=>key==='time71'?clockEdit():bill())
+ const box=el('div',undefined,r);box.id='summary71';box.innerHTML=key==='time71'?timers71():key==='profit71'?profit71():ledger71();msg('')
+ }catch(e){msg('Mali kayıtlar yüklenemedi. '+e.message)}
+}
+async function monitor71(){
+ if(me?.role!=='admin'||document.hidden||$('#finance71'))return
+ try{
+ await load71();if(role||me?.role!=='admin')return
+ $('#signals').innerHTML=warn71()
+ const current=$('#nav .active')?.dataset.key
+ if($('#summary71'))$('#summary71').innerHTML=current==='time71'?timers71():current==='profit71'?profit71():ledger71()
+ }catch(e){$('#signals').textContent='Mali ve bitiş uyarılarına erişilemiyor. V7.1 kurulumunu kontrol edin.'}
+}
+setInterval(monitor71,60000)
+document.addEventListener('visibilitychange',monitor71)
+
+const red71='#ff9389',gold71='var(--g)',green71='var(--m)'
+const stamp71=(offset=0)=>new Date(Date.now()+10800000+offset*60000).toISOString().slice(0,16)
+const date71=s=>s.slice(0,10).split('-').reverse().join('.')+(s.length>10?' · '+s.slice(11,16):'')
+const day71=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/86400000)
+const cash71=(n,c)=>(n/100).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+c
+const ops71=()=>ops.map((o,i)=>'BY–'+o.id.slice(0,8)+' · '+ships[o.ship]+' / '+o.port)
+const types71=['Fatura','Teklif','Personel','Yol','Yemek','Sigorta','Diğer gider']
+const currencies71=['USD','EUR','TRY','GBP']
+const kinds=['Yükleme','Tahliye','Lashing','Survey']
+function ledgerStatus(x,today=iso(0)){
+ const left=day71(x.due,today),age=day71(today,x.start),open=x.amount-x.paid
+ const text=x.type?types71[x.type]:!open?'Ödendi':left<0?-left+' gün gecikti':left===0?'Vade bugün':left+' gün kaldı'
+ return {age,open,left,text,color:!x.type&&open&&left<=3?left<0?red71:gold71:green71}
+}
+function timerStatus(x,now=Date.now()){
+ const left=Math.ceil((Date.parse(x.plan+':00+03:00')-now)/60000),n=Math.abs(left)
+ let time=(n>=60?Math.floor(n/60)+' sa ':'')+(n%60)+' dk'
+ return {left,text:x.end?'Tamamlandı':left<0?time+' gecikti':left===0?'Bitiş zamanı':time+' kaldı',color:x.end?green71:left<0?red71:left<=x.lead?gold71:green71}
+}
+function alerts71(){
+ if(role)return []
+ let items=[]
+ accounts.forEach((x,i)=>{
+ const a=ledgerStatus(x)
+ if(!x.type&&a.open&&a.left<=3)items.push([a.left<0?0:2,x.no+' · '+ships[ops[x.op].ship],a.text+' · '+cash71(a.open,x.c),a.color,'bill('+i+')'])
+ })
+ clocks.forEach((x,i)=>{
+ const a=timerStatus(x)
+ if(!x.end&&a.left<=x.lead)items.push([a.left<=0?0:1,ships[ops[x.op].ship]+' · '+kinds[x.kind],a.text+' · '+date71(x.plan),a.color,'clockEdit('+i+')'])
+ })
+ return items.sort((a,b)=>a[0]-b[0])
+}
+function warn71(){
+ if(role)return ''
+ const list=alerts71()
+ return '<div class="box warning">'+row('<h2>Yönetici uyarıları · '+list.length+'</h2>',btn('Bitiş takibi →','go(18)','link'))+list.map(x=>'<div class="line">'+row('<b>'+esc(x[1])+'</b>',btn(pill(x[2],x[3]),x[4],'link'))+'</div>').join('')+(list.length?'':'<p>Bekleyen vade veya bitiş uyarısı yok.</p>')+'</div>'
+}
+function bad71(t){alert(t);return false}
+function bill(i=-1){
+ if(role)return
+ if(!ops.length)return msg('Önce bir operasyon oluşturun.')
+ const x=accounts[i]||{op:0,type:0,no:'',amount:0,c:'USD',start:iso(0),due:iso(30),paid:0}
+ form(i<0?'Yeni mali kayıt':'Mali kaydı düzenle',pick('Operasyon','op',ops71(),x.op)+pick('Kayıt türü','kind',types71,x.type)+input('Belge no veya açıklama','ref', 'text',x.no)+pick('Para birimi','cc',currencies71,currencies71.indexOf(x.c))+input('Tutar','sum','number',x.amount/100)+input('Belge tarihi','start','date',x.start)+'<div id="paidBox">'+input('Son ödeme tarihi','due','date',x.due)+input('Toplam tahsilat','paid','number',x.paid/100)+'<button type="button" onclick="$(\'#paid\').value=val(\'sum\')">Tümü ödendi</button></div>',()=>{
+ const type=+val('kind'),amount=Math.round(+val('sum')*100),paid=type?0:Math.round(+val('paid')*100),start=val('start'),due=type?start:val('due'),no=val('ref')
+ if(!no||amount<=0||paid>amount||start>due||start>iso(0))return bad71('Tutar, tahsilat ve tarih sırasını kontrol et.')
+ if(!type&&accounts.some((v,j)=>j!==i&&!v.type&&v.no.toLowerCase()===no.toLowerCase()))return bad71('Bu fatura numarası zaten var.')
+ accounts[i<0?accounts.length:i]={op:+val('op'),type,no,amount,c:currencies71[+val('cc')],paid,start,due}
+ })
+ const update=()=>{$('#paidBox').hidden=+val('kind')!==0;$('#paid').disabled=$('#due').disabled=$('#paidBox').hidden}
+ $('#kind').onchange=update;update()
+}
+function totals71(){
+ const data=new Map()
+ for(const x of accounts){
+ if(x.type===1)continue
+ const ship=ops[x.op].ship,k=ship+'-'+x.c
+ if(!data.has(k))data.set(k,{ship,c:x.c,income:0,paid:0,cost:0,expenses:{}})
+ let a=data.get(k)
+ if(!x.type){a.income+=x.amount;a.paid+=x.paid}else{a.cost+=x.amount;a.expenses[x.type]=(a.expenses[x.type]||0)+x.amount}
+ }
+ return [...data.values()]
+}
+function profit71(){
+ if(role)return ''
+ return '<p>Fatura toplamından kayıtlı giderler düşülür. Teklifler ve genel vergiler hesaba katılmaz. Her para birimi ayrı hesaplanır. Personel maliyetini gider olarak gir.</p>'+grid(totals71().map(a=>{
+ const m=n=>cash71(n,a.c),p=a.income-a.cost
+ return card(row('<h2>'+esc(ships[a.ship])+'</h2>',pill(a.income?'%'+(p*100/a.income).toFixed(1)+' marj':'Fatura yok',p<0?red71:green71))+'<div class="line">'+row('Faturalanan',m(a.income))+row('Tahsil edilen',m(a.paid))+row('Alacak',m(a.income-a.paid))+'</div>'+Object.entries(a.expenses).map(([k,n])=>row(types71[k],m(n))).join('')+row('Toplam gider',m(a.cost))+'<div class="line">'+row('Operasyon kârı',pill(m(p),p<0?red71:green71))+'</div>')
+ }).join(''))
+}
+function ledger71(){
+ if(role)return ''
+ return row('<p>Vade uyarısı 3 gün önce başlar.</p>',btn('Gemi kârlılığı →','go(17)','link'))+grid(accounts.map((x,i)=>{
+ const a=ledgerStatus(x)
+ return card(row('<b>'+esc(x.no)+'</b>',pill(a.text,a.color))+'<h3>'+esc(ops71()[x.op])+'</h3><p>'+esc(clients[ops[x.op].client])+'</p><div class="line">'+row(types71[x.type],cash71(x.amount,x.c))+row(date71(x.start),a.age+' gün önce')+(!x.type?row('Vade',date71(x.due))+row('Tahsilat',cash71(x.paid,x.c))+row('Kalan',cash71(a.open,x.c)):'')+'</div>'+btn(x.type?'Düzenle':'Tahsilat / düzenle','bill('+i+')','link'))
+ }).join(''))
+}
+function clockEdit(i=-1){
+ if(role)return
+ if(!ops.length)return msg('Önce bir operasyon oluşturun.')
+ const x=clocks[i]||{op:0,kind:0,plan:stamp71(120),lead:60,end:''}
+ form('Bitiş takibi · Türkiye saati',pick('Operasyon','op',ops71(),x.op)+pick('İşlem','job',kinds,x.kind)+input('Planlanan bitiş','plan','datetime-local',x.plan)+input('Kaç dakika önce uyarılsın?','lead','number',x.lead)+'<label>Gerçek bitiş · İş sürüyorsa boş bırak<input id="actual" type="datetime-local" value="'+x.end+'"></label>'+btn('Şimdi tamamlandı','event.preventDefault();setEnd71()','link'),()=>{
+ let end=val('actual')
+ if(end&&end>stamp71())return bad71('Gerçek bitiş ileri bir saat olamaz.')
+ clocks[i<0?clocks.length:i]={op:+val('op'),kind:+val('job'),plan:val('plan'),lead:+val('lead'),end}
+ });$('#lead').step=1
+}
+function setEnd71(){$('#actual').value=stamp71()}
+function timers71(){return role?'':'<p>Türkiye saati · Gerçek bitiş girilene kadar gecikmeler izlenir.</p>'+grid(clocks.map((x,i)=>{const a=timerStatus(x);return card(row('<h3>'+kinds[x.kind]+'</h3>',pill(a.text,a.color))+'<h2>'+esc(ships[ops[x.op].ship])+'</h2><p>'+esc(ops71()[x.op])+'</p><div class="line">'+row('Planlanan',date71(x.plan))+row('Erken uyarı',x.lead+' dk')+row('Gerçek bitiş',x.end?date71(x.end):'Bekleniyor')+'</div>'+btn('Saati düzenle / bitir','clockEdit('+i+')','link'))}).join(''))}
+
+let prompt71
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt71=e;$('#install').hidden=false})
+$('#install').onclick=async()=>{if(prompt71){await prompt71.prompt();prompt71=null;$('#install').hidden=true}}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./portal-sw.js',{scope:'./portal.html'}).catch(()=>{$('#install').hidden=true})
+async function enter(){me=await profile();if(me.role==='staff'){const s=await result(db.from('staff').select('id').eq('profile_id',me.id).eq('is_active',true).maybeSingle());if(!s)throw Error('Aktif personel hesabı bulunamadı.')}if(me.role==='admin')monitor71();$('#loginbox').hidden=true;$('#app').hidden=false;$('#who').textContent=me.full_name+' · '+({staff:'Personel',admin:'Yönetici',customer:'Client'})[me.role];$('#nav').replaceChildren();const menus=me.role==='admin'?['home','customers','vessels','operations','staff','assignments',...Object.keys(extraMenus).filter(k=>!['documents','expiry','checklist_responses'].includes(k))]:me.role==='staff'?['Görevlerim','Vardiyalarım','Evraklarım','Bildirimlerim']:['Operations','Reports'];for(const k of menus){const b=el('button',extraMenus[k]||configs[k]?.title||(k==='home'?'Genel Bakış':k),$('#nav'));b.dataset.key=k;b.onclick=()=>navigate(k);}await navigate(menus[0]);}
+function clear68(){reset71();$('#signals').replaceChildren();generation++;me=null;document.querySelector('#personDialog')?.remove();$('#content').replaceChildren();$('#nav').replaceChildren();$('#who').textContent='';$('#app').hidden=true;$('#loginbox').hidden=false;$('#login').reset()}
+db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')clear68()});
+$('#logout').onclick=async()=>{clear68();const {error}=await db.auth.signOut({scope:'local'});if(error)$('#loginmsg').textContent=error.message;};$('#login').onsubmit=async e=>{e.preventDefault();const b=$('#submit');b.disabled=true;try{await result(db.auth.signInWithPassword({email:$('#email').value,password:$('#password').value}));await enter();$('#password').value='';}catch(e){clear68();$('#loginmsg').textContent=e.message;await db.auth.signOut({scope:'local'});}finally{b.disabled=false;}};(async()=>{try{const r=await db.auth.getSession();if(r.data.session)await enter();$('#password').value='';}catch(e){clear68();$('#loginmsg').textContent=e.message;await db.auth.signOut({scope:'local'});}})();
+</script></body></html>
