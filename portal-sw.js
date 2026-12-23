@@ -21,7 +21,8 @@ self.addEventListener('push',event=>{
   let data;
   try{data=event.data.json()}catch{}
   const {kind,id}=safeNote79(data);
-  const body=({message:'Yeni mesajınız var. / New message.',test:'BuYa telefon bildirimleri çalışıyor.',shift:'Yeni vardiya hatırlatması var.',time:'Gemi saati kaydedildi.'})[kind]||'Yeni bir bildiriminiz var. / New notification.';
+  const schedule=kind==='shift'&&typeof data?.window82==='string'&&/^(Yeni vardiya|Giriş fotoğrafı zamanı|Çıkış fotoğrafı zamanı|Vardiya iptal edildi) · \d{2}\.\d{2}\.\d{4} \d{2}:\d{2} – \d{2}\.\d{2}\.\d{4} \d{2}:\d{2} TR$/.test(data.window82)?data.window82:'';
+  const body=schedule||({message:'Yeni mesajınız var. / New message.',test:'BuYa telefon bildirimleri çalışıyor.',shift:'Yeni vardiya hatırlatması var.',time:'Gemi saati kaydedildi.'})[kind]||'Yeni bir bildiriminiz var. / New notification.';
   const shown=self.registration.showNotification('BuYa Inspection',{
    body,icon:'/portal-192.png',badge:'/portal-192.png',tag:'buya-'+(id||Date.now()),
    renotify:true,vibrate:[160,110,160],data:{kind,id}
