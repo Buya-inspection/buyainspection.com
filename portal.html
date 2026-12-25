@@ -1898,6 +1898,55 @@ function xlsx85(rows){
 function save85(name,blob){
  const a=document.createElement('a');a.download=name.replace(/[\\/:*?"<>|]/g,'_');a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
+
+const photoExt89=/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i;
+function photoSafe89(v,max=75){return String(v??'').normalize('NFC').replace(/[\x00-\x1f\x7f\\/:*?"<>|]/g,'_').replace(/\s+/g,'_').replace(/^[._]+|[._]+$/g,'').slice(0,max)||'Fotoğraf'}
+function photoStamp89(v){const ms=Date.parse(v);return Number.isFinite(ms)?new Date(ms+10800000).toISOString().slice(0,19).replace('T','_').replaceAll(':','-'):'Tarih-bilinmiyor'}
+function photoList89(files,photos,shifts,date=''){
+ const rows=new Map();
+ function add(path,record){if(!path||typeof path!=='string')return;rows.set(path,{...(rows.get(path)||{}),...record,path})}
+ for(const f of files||[])if(photoExt89.test(f.file_name||'')||photoExt89.test(f.file_path||''))add(f.file_path,{at:f.created_at,original:f.file_name||'',label:f.label85||'',category:f.category85||''});
+ for(const p of photos||[]){const prev=rows.get(p.file_path)||{};const label=p.kind==='hold'?'Ambar görünümü':p.kind==='nitrate'?'Gümüş nitrat':p.item85||(p.kind==='survey'?'Survey':'Ek fotoğraf');add(p.file_path,{at:p.created_at||prev.at,kind:p.kind||'',label:[label,p.hold_no?'Ambar '+p.hold_no:'',p.remarks85?'Remarks':''].filter(Boolean).join(' - ')})}
+ for(const s of shifts||[])for(const [path,at,label] of [[s.entry_photo_path,s.start_time,'Personel giriş'],[s.exit_photo_path,s.end_time,'Personel çıkış']])if(path&&rows.has(path))add(path,{at:at||rows.get(path).at,category:'port',label});
+ const chosen=[...rows.values()].filter(f=>!date||(Number.isFinite(Date.parse(f.at))&&photoStamp89(f.at).slice(0,10)===date)).sort((a,b)=>(Date.parse(a.at)||0)-(Date.parse(b.at)||0)||a.path.localeCompare(b.path));
+ return chosen.map((f,i)=>{
+  const ext=((f.original||'').match(photoExt89)||f.path.match(photoExt89)||[])[1]||'';
+  const label=f.label||(f.original||'').replace(photoExt89,'')||'Fotoğraf';
+  const folder=f.category==='port'?'Personel_Giris_Cikis':f.category==='private'?'Ozel_Fotograflar':'Survey_Fotograflari';
+  return {...f,name:folder+'/'+String(i+1).padStart(4,'0')+'_'+photoStamp89(f.at)+'_'+photoSafe89(label)+(ext?'.'+ext.toLowerCase():'')};
+ });
+}
+function photoZipAction89(host,o,loadRows,date=''){
+ if(me?.role!=='admin')return;
+ const feedback=el('p','',host);feedback.setAttribute('role','status');
+ const btn=action(host,'Fotoğrafları toplu indir (.zip)',async()=>{
+  const actor=me?.id,label='Fotoğrafları toplu indir (.zip)';
+  const active=()=>me?.id===actor&&me?.role==='admin'&&host.isConnected;
+  try{
+   if(!active())throw Error('Bu işlem yalnızca yöneticiye açıktır.');
+   feedback.textContent='Fotoğraf kayıtları alınıyor…';
+   const [files,photos,shifts]=await loadRows(),items=photoList89(files,photos,shifts,date);
+   if(!items.length){feedback.textContent='Seçilen tarihte indirilecek fotoğraf yok.';return}
+   const limit=200*1024*1024;let bytes=0;const parts=[];
+   for(const x of items){
+    if(!active())throw Error('İndirme iptal edildi.');
+    btn.textContent='İndiriliyor · '+(parts.length+1)+' / '+items.length;
+    let blob;try{blob=await result(db.storage.from('buya-private-files').download(x.path))}catch{throw Error('Fotoğraf indirilemedi: '+photoSafe89(x.label||x.original||'Fotoğraf')+'. Yeniden deneyin.')}
+    bytes+=blob.size;if(bytes>limit)throw Error('Paket 200 MB sınırını aştı. Operasyon dosyasından bir tarih seçin.');
+    let name=x.name;
+    if(!photoExt89.test(name)){const suffix={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/heic':'heic','image/heif':'heif','image/avif':'avif','image/gif':'gif','image/bmp':'bmp','image/tiff':'tiff'}[blob.type];if(suffix)name+='.'+suffix;else throw Error('Fotoğraf türü doğrulanamadı. Dosyayı ayrı açın.')}
+    parts.push([name,new Uint8Array(await blob.arrayBuffer())]);
+   }
+   if(!active())throw Error('İndirme iptal edildi.');
+   const vessel=o.vessel||(await result(db.from('vessels').select('vessel_name').eq('id',o.vessel_id).single())).vessel_name;
+   if(!active())throw Error('İndirme iptal edildi.');
+   save85(photoSafe89(vessel)+'_'+(date||'Tum_Tarihler')+'_Fotograflar.zip',zip85(parts));
+   feedback.textContent=parts.length+' isimlendirilmiş fotoğraf ZIP olarak hazırlandı.';
+  }catch(e){feedback.textContent=e.message||'İndirme tamamlanamadı.'}finally{btn.textContent=label}
+ });
+ return btn;
+}
+
 function staff85(shifts,ops,vs,people,plans){
  const rows=[['Personel','Gemi','Liman','Hizmet','Dosya','Plan giriş','Plan çıkış','Fiilî giriş TR','Fiilî çıkış TR','Dakika','Durum']];
  for(const s of shifts){
@@ -1982,6 +2031,7 @@ async function view85(id){
    }
    save85(o.vessel+'-'+(date.value||ref80(o))+'.zip',zip85(parts));zip.textContent='Raporu tekrar indir'
   });
+  photoZipAction89(ui,o,()=>Promise.resolve([files,photos,shifts]),date.value);
   el('h3','Saatler · '+rows.length,ui);
   for(const [at,k,v] of rows.slice().reverse())el('p',[tr75(at),k,v].filter(Boolean).join(' · '),ui);
   el('h3','Dosyalar · '+list.length,ui);
@@ -2672,7 +2722,7 @@ async function dashboard65(){const token=++generation;const root=el('div');$('#c
  const grid=el('div',undefined,more);grid.className='cards';for(const [n,v] of [['Operasyonlar',ops.length],['Aktif personel',staff.filter(x=>x.is_active).length],['Müşteriler',customers.length],['Gemiler',vessels.length],['Evrak uyarıları',alerts.length],['Açık kontrol maddesi',checks.filter(x=>!x.is_completed).length]]){const c=el('div',undefined,grid);c.className='card';el('small',n,c);el('div',String(v),c).className='number';}const c=el('div',undefined,more);c.className='card';el('h3','Son 6 ay · Açılan operasyonlar',c);const bars=el('div',undefined,c);bars.className='chartbar';const months=Array.from({length:6},(_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+i);return {label:d.toLocaleDateString('tr-TR',{month:'short'}),count:ops.filter(o=>String(o.created_at||'').slice(0,7)===`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`).length};});const max=Math.max(1,...months.map(m=>m.count));for(const m of months){const col=el('div',undefined,bars);col.className='barcol';el('strong',String(m.count),col);const bar=el('div',undefined,col);bar.className='bar';bar.style.height=(m.count/max*125)+'px';el('small',m.label,col);}const documents80=el('details',undefined,root);documents80.className='compactDetails80';el('summary','Personel evrak uyarıları · '+alerts.length,documents80);tableRows(alerts,documents80,[['person','Personel'],['document','Evrak'],['status','Durum']],(r,c)=>action(c,'Dosya',()=>personDetail({...r.staff,person:r.person})));const all=el('details',undefined,root);all.className='compactDetails80';el('summary','Tüm kontrol listeleri · '+ops.length,all);tableRows(ops.map(o=>({...o,vessel:vessels.find(v=>v.id===o.vessel_id)?.vessel_name||o.vessel_id,number83:reference83(o),missing:checks.filter(x=>x.operation_id===o.id&&!x.is_completed).length})),all,[['vessel','Gemi'],['number83','Dosya / rapor no'],['service_type','Survey'],['missing','Açık madde']],(r,c)=>action(c,'Kontrol merkezi',()=>operationDetail(r)));if(docs.length===500||reqs.length===500)el('p','Evrak özeti ilk 500 kayıtla sınırlıdır.',documents80).className='muted';msg('');}catch(e){msg(e.message);}}
 async function operationDetail(op,focusFiles=false){++generation;const root=el('div');$('#content').replaceChildren(root);$('#title').textContent='Survey kontrol merkezi';action(root,'Geri',()=>navigate('home'));try{const [rawChecks,templates,assignments,staff,files]=await Promise.all([result(db.from('checklist_responses').select('*').eq('operation_id',op.id)),query('checklist_templates'),result(db.from('assignments').select('*').eq('operation_id',op.id)),query('staff'),result(db.from('operation_files').select('*').eq('operation_id',op.id))]);el('h3',[op.vessel||op.port,op.service_type,ref80(op)].join(' · '),root);
 if(!root.isConnected)return;
-action(root,'Tarih, rapor ve evrak indir',()=>view85(op.id));editor83(root,op);if(op.mode85!=='sgs')editPlan81(root,op);
+action(root,'Tarih, rapor ve evrak indir',()=>view85(op.id));photoZipAction89(root,op,()=>Promise.all(['operation_files','shift_photos77','shifts'].map(t=>byOp85(t,op.id))));editor83(root,op);if(op.mode85!=='sgs')editPlan81(root,op);
 timeline78(root,op);
 foldTests81(root,op).open=true;
 chatLink79(root,op.id);
