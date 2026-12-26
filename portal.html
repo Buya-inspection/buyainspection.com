@@ -532,7 +532,7 @@ function timeline78(parent,operation,staff=false,test=false){
   const millis=value=>value?Date.parse(value):null;
   const different=k=>millis(latest[k])!==millis(op[k]);
   const planChanged=test&&(latest.test_plan81||[]).join()!==(op.test_plan81||[]).join();
-  if(warning&&(operation.start_photos81||[]).join()!==(latest.start_photos81||[]).join()&&!warning.children.length){
+  if(warning&&startKey92(operation)!==startKey92({...latest,service_type:operation.service_type})&&!warning.children.length){
    action(warning,'Başlangıç listesi güncellendi · Görevlerimi yenile',()=>navigate('Görevlerim'));
    if(parent.tagName==='DETAILS')parent.open=true;
   }
@@ -1194,45 +1194,69 @@ const tests81=[
 ];
 const testEvents81=tests81.flatMap(([k,tr])=>[[k+'_start81',tr+' başlangıcı'],[k+'_end81',tr+' bitişi']]);
 const fields81=testEvents81.map(x=>x[0]);
-const timeCols81=[...fields78,...fields81,'start_photos81','test_plan81','file_no83','report_no83','ref_version83','mode85','tally85','lang85'].join(',');
+const timeCols81=[...fields78,...fields81,'start_photos81','start_extra92','start_custom92','test_plan81','file_no83','report_no83','ref_version83','mode85','tally85','lang85'].join(',');
 function choice81(parent,label){
  const l=el('label',undefined,parent);l.className='choice81';
  const x=el('input',undefined,l);x.type='checkbox';el('span',label,l);
  return x;
 }
+const extraNames92=['Ambar kapak sızdırmazlık lastikleri','Ambar mezarnaları (Hatch coamings)'];
+function extra92(o){return o?.start_extra92??(o?.service_type==='Pre-Loading'?[1,2]:[])}
+function custom92(o){return Array.isArray(o?.start_custom92)?o.start_custom92:[]}
+function countStart92(o){return (o?.start_photos81?.length||0)+extra92(o).length+custom92(o).length}
+function namesStart92(o){return [...(o?.start_photos81||[]).map(n=>photos81[n-1]),...extra92(o).map(n=>extraNames92[n-1]),...custom92(o)].filter(Boolean)}
+function startKey92(o){return JSON.stringify([o?.start_photos81||[],extra92(o),custom92(o)])}
 function picker81(parent,op={}){
  const box=el('section',undefined,parent);box.className='picker81';
  const header=el('div',undefined,box);header.className='line80';
  const title=el('h3','Başlangıç fotoğrafları',header);
  const counts=el('strong','',header);
- el('p',op.id?'İşaretli talepler korunur. Yeni seçimler bu operasyona eklenir.':'Sadece bu operasyon için ek fotoğraf ve test seçin. Standart hizmet listesi korunur.',box).className='muted';
+ el('p',op.id?'İşaretli ve kaydedilmiş talepler korunur. Yeni seçimleri veya Diğer taleplerini ekleyin.':'Gerekli fotoğrafları işaretleyin. Diğer seçeneğiyle kendi fotoğraf talebinizi yazabilirsiniz.',box).className='muted';
  const photos=el('div',undefined,box);photos.className='choices81';
  const pc=photos81.map((label,i)=>[i+1,choice81(photos,label)]);
+ const ec=extraNames92.map((label,i)=>[i+1,choice81(photos,label)]);
+ const allItems=[...pc,...ec];
  const all=action(header,'Tüm fotoğrafları seç',()=>{
-  const add=pc.some(([,x])=>!x.checked);
-  for(const [,x] of pc)if(!x.disabled)x.checked=add;
+  const add=allItems.some(([,x])=>!x.checked);
+  for(const [,x] of allItems)if(!x.disabled)x.checked=add;
   refresh();
  });all.className='secondary78';
+ const other=el('details',undefined,box);other.className='compactDetails80';
+ el('summary','Diğer · Elle fotoğraf talebi ekle',other);
+ el('p','Örn. Ambar kapak tahliye kanalları, drenaj valfleri veya belirli bir yük detayı.',other).className='muted';
+ const customList=el('div',undefined,other),input=el('input',undefined,el('label','Fotoğraf talebinin adı',other));
+ input.type='text';input.maxLength=120;input.placeholder='İstediğiniz fotoğrafı yazın';
+ let custom=[...custom92(op)],lastService;
+ const sayCustom=feedback77(other);
+ const key=v=>v.trim().toLocaleLowerCase('tr-TR');
+ function checkCustom(v,list){v=v.trim();if(!v)return '';if(v.length>120||/[\x00-\x1f\x7f]/.test(v))throw Error('Talep 120 karakteri geçmemeli.');if(list.some(x=>key(x)===key(v)))throw Error('Bu talep zaten eklendi.');if(list.length>=30)throw Error('En fazla 30 ayrı Diğer talebi ekleyebilirsiniz.');return v}
+ function renderCustom(){customList.replaceChildren();for(const v of custom){const row=el('div',undefined,customList);row.className='line80';el('span',v,row);if(custom92(op).includes(v))el('small','Kaydedildi',row);else action(row,'Kaldır',()=>{custom=custom.filter(x=>x!==v);renderCustom();refresh()}).className='secondary78'}}
+ action(other,'Fotoğraf talebi ekle',()=>{try{const v=checkCustom(input.value,custom);if(!v)return sayCustom('Talebin adını yazın.');custom.push(v);input.value='';sayCustom('Talep eklendi; kaydetmeyi unutmayın.',true);renderCustom();refresh()}catch(e){sayCustom(e.message)}}).className='secondary78';
+ input.addEventListener('input',refresh);input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();try{const v=checkCustom(input.value,custom);if(v){custom.push(v);input.value='';renderCustom();refresh()}}catch(err){sayCustom(err.message)}}});
  el('h3','Test saatleri',box);
  const tests=el('div',undefined,box);tests.className='choices81';
  const tc=tests81.map(([k,label])=>[k,choice81(tests,label)]);
  el('p','Her test için başlangıç ve bitiş istenir. Vardiya nitrat fotoğrafı ve sonucu ayrıca kaydedilir.',box).className='muted';
  const selected=list=>list.filter(([,x])=>x.checked).map(([k])=>k);
- function read(){return {start_photos81:selected(pc),test_plan81:selected(tc)}}
+ function read(){const pending=checkCustom(input.value,custom);return {start_photos81:selected(pc),start_extra92:selected(ec),start_custom92:pending?[...custom,pending]:[...custom],test_plan81:selected(tc)}}
  function refresh(){
-  counts.textContent=selected(pc).length+' / 9 fotoğraf · '+selected(tc).length+' test';
-  all.textContent=pc.every(([,x])=>x.checked)?'Yeni fotoğraf seçimlerini kaldır':'Tüm fotoğrafları seç';
-  all.hidden=pc.every(([,x])=>x.disabled);
+  counts.textContent=(selected(pc).length+selected(ec).length+custom.length+(input.value.trim()?1:0))+' fotoğraf talebi · '+selected(tc).length+' test';
+  all.textContent=allItems.every(([,x])=>x.checked)?'Yeni fotoğraf seçimlerini kaldır':'Tüm fotoğrafları seç';
+  all.hidden=allItems.every(([,x])=>x.disabled);
  }
  function set(data){
-  for(const [field,items] of [['start_photos81',pc],['test_plan81',tc]])for(const [key,x] of items){
-   x.disabled=!!op[field]?.includes(key);x.checked=x.disabled||!!data[field]?.includes(key);x.onchange=refresh;
+  for(const [saved,chosen,items] of [[op.start_photos81||[],data.start_photos81||[],pc],[extra92(op),extra92(data),ec],[op.test_plan81||[],data.test_plan81||[],tc]])for(const [k,x] of items){
+   x.disabled=!!op.id&&saved.includes(k);x.checked=x.disabled||chosen.includes(k);x.onchange=refresh;
   }
-  refresh();
+  custom=[...new Set([...custom92(op),...custom92(data)])];input.value='';renderCustom();refresh();
  }
  function service(name){
- if(!op.id)for(const [k,x] of pc)if([1,2,3,5,8,9].includes(k)){if(x.disabled)x.checked=false;x.disabled=name==='Pre-Loading';if(x.disabled)x.checked=true}
- refresh();title.textContent=(name==='Pre-Loading'?'Pre-Loading · ':'')+'Başlangıç fotoğrafları'}
+  if(!op.id){
+   for(const [k,x] of pc)if([1,2,3,5,8,9].includes(k)){if(x.disabled)x.checked=false;x.disabled=name==='Pre-Loading';if(x.disabled)x.checked=true}
+   if(name==='Pre-Loading'&&lastService!=='Pre-Loading')for(const [,x] of ec)x.checked=true;
+  }
+  lastService=name;refresh();title.textContent=(name==='Pre-Loading'?'Pre-Loading · ':'')+'Başlangıç fotoğrafları'
+ }
  set(op);service(op.service_type);
  return {read,set,box,service};
 }
@@ -1261,11 +1285,11 @@ async function newJob81(link,plan){
 function editPlan81(parent,op){
  if(!owner78()||!open80(op))return;
  const d=el('details',undefined,parent);d.className='fold80 plan81';
- el('summary','Başlangıç listesi · '+(op.start_photos81?.length||0)+' fotoğraf · '+(op.test_plan81?.length||0)+' test',d);
+ el('summary','Başlangıç listesi · '+countStart92(op)+' fotoğraf · '+(op.test_plan81?.length||0)+' test',d);d.open=true;
  const picker=picker81(d,op);
  const save=action(d,'Seçimleri ekle',async()=>{
-  const next=picker.read();
-  const extra=next.start_photos81.length+next.test_plan81.length-(op.start_photos81?.length||0)-(op.test_plan81?.length||0);
+  let next;try{next=picker.read()}catch(e){return say(e.message)}
+  const extra=countStart92(next)+next.test_plan81.length-countStart92(op)-(op.test_plan81?.length||0);
   if(extra<=0)return say('Yeni bir fotoğraf veya test seçin.');
   if(!confirm([op.vessel||op.port,ref80(op),extra+' yeni talep eklensin mi?'].join(' · ')))return;
   try{
@@ -1274,7 +1298,7 @@ function editPlan81(parent,op){
    await operationDetail({...op,...fresh});msg('Başlangıç listesi güncellendi.');
   }catch(e){say(e.message)}
  });
- save.hidden=op.start_photos81?.length===9&&op.test_plan81?.length===3;
+ save.hidden=false;
  const say=feedback77(d);
  return d;
 }
@@ -1335,7 +1359,7 @@ function drawTests81(slots,op,allowed,edit,saving,staff){
  }
 }
 function startUploads81(parent,op,checks,templates,final91=false){
- const group91=final91?['final_photos91']:['start_photos81','preloading_extra91'];
+ const group91=final91?['final_photos91']:['start_photos81','preloading_extra91','custom_start92'];
  const groupName91=final91?'Final ambar resimleri':'Başlangıç fotoğrafları';
  const items=checks.map(c=>({c,t:templates.find(t=>t.id===c.template_id)})).filter(x=>group91.includes(x.t?.service_type)).sort((a,b)=>group91.indexOf(a.t.service_type)-group91.indexOf(b.t.service_type)||a.t.sort_order-b.t.sort_order);
  if(!items.length){if(!final91&&parent.jump81)parent.jump81.hidden=true;return}
@@ -1352,7 +1376,7 @@ function startUploads81(parent,op,checks,templates,final91=false){
  }
  d.open=!final91&&refresh()<items.length;if(final91)refresh();
  for(const {c,t} of items){
-  const title=t.service_type==='start_photos81'?(photos81[t.sort_order-1]||t.item_name):t.item_name.replace(/^Fotoğraf · (Başlangıç|Final ambar resimleri) · /,'');
+  const title=c.custom_label92||(t.service_type==='start_photos81'?(photos81[t.sort_order-1]||t.item_name):t.item_name.replace(/^Fotoğraf · (Başlangıç|Final ambar resimleri) · /,''));
   const line=el('div',undefined,d);line.className='upload81';
   const heading=el('div',undefined,line);heading.className='line80';
   const name=el('b',undefined,heading);
@@ -1850,7 +1874,7 @@ function survey85(zone,o,h,photos,add){
   head.textContent=(items.length?'Zorunlu vardiya fotoğrafları · '+n+' / '+items.length:'Fotoğraflar')+' · Ek '+photos.filter(x=>x.kind==='free').length;
   buttons.forEach((b,i)=>{b.textContent=(has(i+1)?'✓ ':'')+(i+1)+'. '+items[i];b.className=has(i+1)?'secondary78':'';b.disabled=!!o.uploading85});
   o.missing85=items.length-n;
-  const locked=o.missing85||o.start_photos81?.length&&!o.startDone85;
+  const locked=o.missing85||countStart92(o)&&!o.startDone85;
   camera.disabled=extra.disabled=!!locked||!!o.uploading85;hint.textContent=locked?'Serbest çekim için önce başlangıç ve vardiya fotoğraflarını tamamlayın.':'';
  }
  function pick(item,capture=false){
@@ -1868,7 +1892,7 @@ function survey85(zone,o,h,photos,add){
  o.refreshFree85=draw;draw();box.open=!!o.missing85
 }
 function showCheck85(o,c,ts){
- return o?.service_type!=='Pre-Loading'||!open80(o)||['start_photos81','preloading_extra91','final_photos91','docs85'].includes(ts.find(t=>t.id===c.template_id)?.service_type)
+ return o?.service_type!=='Pre-Loading'||!open80(o)||['start_photos81','preloading_extra91','custom_start92','final_photos91','docs85'].includes(ts.find(t=>t.id===c.template_id)?.service_type)
 }
 async function gallery85(root,o,en,chosenDay=""){
  const d=el('dialog',undefined,document.body);d.onclose=()=>d.remove();d.showModal();
@@ -2566,7 +2590,7 @@ async function show(key){const token=++generation;$('#message').textContent='Yü
  await narrow68(form);form.plan85=plan85(form,refs.customers);
  if(token!==generation)return;
 }
-const b=el('button',key==='operations'?'Operasyonu oluştur':'Kaydet',form);form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const payload=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()||null]));if(key==='operations'){payload.created_by=me.id;Object.assign(payload,form.picker81.read(),form.refs83?.read(),form.plan85.read());if(payload.start_date&&payload.end_date&&payload.end_date<payload.start_date)throw Error('Bitiş başlangıçtan önce olamaz.');}if(key==='assignments'){payload.assigned_by=me.id;payload.status='pending';}const r=await db.from(key).insert(payload);if(r.error)throw r.error;await show(key);$('#message').textContent='Kayıt başarıyla oluşturuldu.';}catch(e){$('#message').textContent=e.message;}finally{b.disabled=false;}};}else el('p','Personel listesi. Yeni kullanıcı hesabı ve personel kaydı oluşturma sonraki aşamadadır.',$('#content'));if(key==='operations')return jobs83(rows,refs);const wrap=el('div',undefined,$('#content'));wrap.className='tablewrap';const table=el('table',undefined,wrap);const head=el('tr',undefined,el('thead',undefined,table));for(const c of cfg.cols)el('th',names[c]||cfg.fields.find(f=>f[0]===c)?.[1]||c,head);const body=el('tbody',undefined,table);for(const r of rows){const tr=el('tr',undefined,body);for(const c of cfg.cols){const t={customer_id:'customers',vessel_id:'vessels',staff_id:'staff',operation_id:'operations',profile_id:'profiles'}[c];const found=refs[t]?.find(x=>x.id===r[c]);const td=el('td',found?display(t,found):c==='status'?({pending:'Bekliyor',ongoing:'Devam ediyor',completed:'Tamamlandı',cancelled:'İptal',accepted:'Kabul edildi',rejected:'Reddedildi'})[r[c]]||r[c]:String(r[c]??'—'),tr);
+const b=el('button',key==='operations'?'Operasyonu oluştur':'Kaydet',form);form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const payload=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()||null]));if(key==='operations'){payload.created_by=me.id;Object.assign(payload,form.picker81.read(),form.refs83?.read(),form.plan85.read());if(payload.mode85==='sgs'){payload.start_extra92=[];payload.start_custom92=[];}if(payload.start_date&&payload.end_date&&payload.end_date<payload.start_date)throw Error('Bitiş başlangıçtan önce olamaz.');}if(key==='assignments'){payload.assigned_by=me.id;payload.status='pending';}const r=await db.from(key).insert(payload);if(r.error)throw r.error;await show(key);$('#message').textContent='Kayıt başarıyla oluşturuldu.';}catch(e){$('#message').textContent=e.message;}finally{b.disabled=false;}};}else el('p','Personel listesi. Yeni kullanıcı hesabı ve personel kaydı oluşturma sonraki aşamadadır.',$('#content'));if(key==='operations')return jobs83(rows,refs);const wrap=el('div',undefined,$('#content'));wrap.className='tablewrap';const table=el('table',undefined,wrap);const head=el('tr',undefined,el('thead',undefined,table));for(const c of cfg.cols)el('th',names[c]||cfg.fields.find(f=>f[0]===c)?.[1]||c,head);const body=el('tbody',undefined,table);for(const r of rows){const tr=el('tr',undefined,body);for(const c of cfg.cols){const t={customer_id:'customers',vessel_id:'vessels',staff_id:'staff',operation_id:'operations',profile_id:'profiles'}[c];const found=refs[t]?.find(x=>x.id===r[c]);const td=el('td',found?display(t,found):c==='status'?({pending:'Bekliyor',ongoing:'Devam ediyor',completed:'Tamamlandı',cancelled:'İptal',accepted:'Kabul edildi',rejected:'Reddedildi'})[r[c]]||r[c]:String(r[c]??'—'),tr);
 }}if(!rows.length)el('p','Henüz kayıt yok.',wrap);if(rows.length===500)el('p','İlk 500 kayıt gösteriliyor.',wrap);}$('#message').textContent='';}catch(e){if(token===generation)$('#message').textContent=e.message;}}
 
 
@@ -2783,7 +2807,7 @@ timeline78(root,op);
 foldTests81(root,op).open=true;
 chatLink79(root,op.id);
 syncTimes78().catch(()=>{});
-const checks=rawChecks.filter(c=>showCheck85(op,c,templates)),missing=checks.filter(x=>!x.is_completed&&templates.find(t=>t.id===x.template_id)?.is_required!==false);tableRows(checks.map(x=>({...x,item:templates.find(t=>t.id===x.template_id)?.item_name||x.template_id,state:x.is_completed?'Tamamlandı':'Eksik'})),root,[['item','Kontrol maddesi'],['state','Durum'],['notes','Not']]);if(!checks.length&&op.service_type!=='Tally')el('p','Kontrol listesi oluşmamış; şablon eşleşmesini kontrol edin.',root);const shiftInfo=new Map();
+const checks=rawChecks.filter(c=>showCheck85(op,c,templates)),missing=checks.filter(x=>!x.is_completed&&templates.find(t=>t.id===x.template_id)?.is_required!==false);tableRows(checks.map(x=>({...x,item:x.custom_label92||templates.find(t=>t.id===x.template_id)?.item_name||x.template_id,state:x.is_completed?'Tamamlandı':'Eksik'})),root,[['item','Kontrol maddesi'],['state','Durum'],['notes','Not']]);if(!checks.length&&op.service_type!=='Tally')el('p','Kontrol listesi oluşmamış; şablon eşleşmesini kontrol edin.',root);const shiftInfo=new Map();
 try{
  const [photos,totals,profiles]=await Promise.all([
   result(db.from('shift_photos77').select('*').eq('operation_id',op.id).order('created_at',{ascending:false})),
@@ -2810,7 +2834,7 @@ const pendingCount=files.filter(pending80).length;
 const fileBox=el('div',undefined,root);
 function drawFiles80(only){
  fileBox.replaceChildren();
- tableRows(files.filter(f=>!only||pending80(f)).sort((a,b)=>Number(pending80(b))-Number(pending80(a))||Date.parse(b.created_at)-Date.parse(a.created_at)).map(f=>({...f,request:shiftInfo.get(f.file_path)||templates.find(t=>t.id===checks.find(c=>c.id===evidence.find(e=>e.file_path===f.file_path)?.response_id)?.template_id)?.item_name||'Diğer'})),fileBox,[['request','Talep'],['file_name','Dosya']],(r,c)=>{action(c,'Görüntüle',()=>photoPreview80(r.file_path,c));review75(c,r,()=>operationDetail(op,true))});
+ tableRows(files.filter(f=>!only||pending80(f)).sort((a,b)=>Number(pending80(b))-Number(pending80(a))||Date.parse(b.created_at)-Date.parse(a.created_at)).map(f=>({...f,request:shiftInfo.get(f.file_path)||f.label85||templates.find(t=>t.id===checks.find(c=>c.id===evidence.find(e=>e.file_path===f.file_path)?.response_id)?.template_id)?.item_name||'Diğer'})),fileBox,[['request','Talep'],['file_name','Dosya']],(r,c)=>{action(c,'Görüntüle',()=>photoPreview80(r.file_path,c));review75(c,r,()=>operationDetail(op,true))});
  for(const b of fileFilter.children)b.setAttribute('aria-pressed',String((b.dataset.pending==='1')===only));
 }
 if(pendingCount){
@@ -2819,7 +2843,7 @@ if(pendingCount){
 }
 drawFiles80(!!focusFiles&&pendingCount>0);
 if(focusFiles)jump80(fileHead);
-el('p','Kontrol maddesiyle birlikte yüklenen kanıtları da inceleyin.',root).className='muted';action(root,'Atanmış surveyorlere eksik madde bildirimi gönder',async()=>{if(!missing.length)throw Error('Eksik kontrol maddesi yok.');const ids=[...new Set(assignments.filter(a=>['accepted','active','pending'].includes(a.status)).map(a=>staff.find(s=>s.id===a.staff_id&&s.is_active)?.profile_id).filter(Boolean))];if(!ids.length)throw Error('Atanmış aktif surveyor yok.');await result(db.from('notifications').insert(ids.map(user_id=>({user_id,title:'Eksik survey kontrol maddeleri',message:(op.vessel||op.port)+' · '+op.service_type+': '+missing.map(x=>templates.find(t=>t.id===x.template_id)?.item_name||'Kontrol maddesi').join(', '),is_read:false}))));msg('Uygulama içi bildirim kaydedildi.');});}catch(e){msg(e.message);}}
+el('p','Kontrol maddesiyle birlikte yüklenen kanıtları da inceleyin.',root).className='muted';action(root,'Atanmış surveyorlere eksik madde bildirimi gönder',async()=>{if(!missing.length)throw Error('Eksik kontrol maddesi yok.');const ids=[...new Set(assignments.filter(a=>['accepted','active','pending'].includes(a.status)).map(a=>staff.find(s=>s.id===a.staff_id&&s.is_active)?.profile_id).filter(Boolean))];if(!ids.length)throw Error('Atanmış aktif surveyor yok.');await result(db.from('notifications').insert(ids.map(user_id=>({user_id,title:'Eksik survey kontrol maddeleri',message:(op.vessel||op.port)+' · '+op.service_type+': '+missing.map(x=>x.custom_label92||templates.find(t=>t.id===x.template_id)?.item_name||'Kontrol maddesi').join(', '),is_read:false}))));msg('Uygulama içi bildirim kaydedildi.');});}catch(e){msg(e.message);}}
 const navigate64=navigate;navigate=async function(k){if(!me||![...$('#nav').children].some(x=>x.dataset.key===k))return;for(const b of $('#nav').children)b.classList.toggle('active',b.dataset.key===k);if($('#nav').dataset.expanded==='yes')$('#nav').querySelector('.more80')?.onclick();pauseChat79();if(k==='chat79'||k==='phone79'){++generation;return k==='chat79'?chatPage79():phonePage79()}if(me.role==='admin'&&k==='operation_files')return archive85();if(me.role==='admin'&&k==='assignments')return assignmentPage82();if(me.role==='admin'&&k==='requests74')return requests74();if(me.role==='admin'&&['bills71','profit71'].includes(k))return finance86(k);if(me.role==='admin'&&k==='time71')return page71(k);if(me.role==='admin'&&['customers','vessels'].includes(k))return fleet68(k);if(me.role==='admin'&&k==='home')return dashboard65();return navigate64(k);};
 
 async function upload66(op,file){if(!file)throw Error('Dosya seçiniz.');const path=`operations/${op}/${me.id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;await result(db.storage.from('buya-private-files').upload(path,file));await result(db.rpc('buya_register_operation_file',{p_operation_id:op,p_file_path:path}));return path;}
@@ -2963,7 +2987,7 @@ for(const r of rows){
  if(!sgs&&op&&r.status==='accepted'&&(!shift||closed))chatLink79(card,op.id);
  if(!shift&&closed)continue;
  if(r.status==='pending'&&!shift){
-  if(op?.start_photos81?.length)el('p','Başlangıç fotoğrafları · '+op.start_photos81.map(n=>photos81[n-1]).join(', '),card);
+  if(countStart92(op))el('p','Başlangıç fotoğrafları · '+namesStart92(op).join(', '),card);
   if(op?.test_plan81?.length)el('p','Test saatleri · '+tests81.filter(([k])=>op.test_plan81.includes(k)).map(([,name])=>name).join(', '),card);
   if(!watch)for(const state of ['accepted','rejected'])action(card,state==='accepted'?'Görevi kabul et':'Görevi reddet',async()=>{
    await result(db.rpc('buya_respond_assignment',{p_assignment_id:r.id,p_response:state}));await navigate(k)
@@ -2971,8 +2995,8 @@ for(const r of rows){
  }
  if(!['accepted','active'].includes(r.status)||watch&&!shift&&!upcoming(r))continue;
  const startArea=el('div');
- if(!closed&&op?.start_photos81?.length){
-  const jump=action(card,'Başlangıç fotoğrafları · '+op.start_photos81.length,()=>jump80(startArea.querySelector('.start81')||startArea));
+ if(!closed&&countStart92(op)){
+  const jump=action(card,'Başlangıç fotoğrafları · '+countStart92(op),()=>jump80(startArea.querySelector('.start81')||startArea));
   jump.className='secondary78 jump81';startArea.jump81=jump;
  }
  if(!shift&&current&&!watch)el('p','Yeni vardiya için önce açık vardiyanızı bitirin.',card);
@@ -3032,7 +3056,7 @@ for(const r of rows){
  el('summary','Survey fotoğrafları, evraklar ve kontrol listesi',other);
  try{
   const [checks,templates]=await Promise.all([result(db.from('checklist_responses').select('*').eq('operation_id',r.operation_id)),query('checklist_templates')]);
-  const normal=checks.filter(c=>{const k=templates.find(t=>t.id===c.template_id)?.service_type;return op?.service_type==='Pre-Loading'?k==='docs85':!['start_photos81','preloading_extra91','final_photos91'].includes(k)});
+  const normal=checks.filter(c=>{const k=templates.find(t=>t.id===c.template_id)?.service_type;return op?.service_type==='Pre-Loading'?k==='docs85':!['start_photos81','preloading_extra91','custom_start92','final_photos91'].includes(k)});
   if(op){startUploads81(startArea,op,checks,templates);startUploads81(startArea,op,checks,templates,true)}
   if(normal.length||(!checks.length&&op?.service_type!=='Tally'))batch67(other,r.operation_id,normal,templates);
   else other.hidden=true;
