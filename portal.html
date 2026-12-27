@@ -498,7 +498,7 @@ function timeline78(parent,operation,staff=false,test=false){
    if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(str))return say('Tarih ve saat girin.');
    const stamp=str+':00+03:00';
    if(was&&Date.parse(was)===Date.parse(stamp))return say('Yeni saat öncekiyle aynı.');
-   if(k==='operation_end_time'&&!was){try{const f91=await result(db.from('checklist_templates').select('id').eq('service_type','final_photos91'));const ids91=f91.map(t=>t.id);const c91=ids91.length?await result(db.from('checklist_responses').select('is_completed').eq('operation_id',op.id).in('template_id',ids91)):[];const missing91=c91.filter(c=>!c.is_completed).length;if(missing91&&!confirm('Final ambar resimleri: '+missing91+' fotoğraf eksik. Eksik fotoğrafla operasyon bitişi kaydedilsin mi?'))return}catch(e91){return say('Final fotoğraf listesi kontrol edilemedi: '+e91.message)}}
+   if(k==='operation_end_time'&&!was){try{const phase=latestPhase95(await byOp85('phase_events95',op.id));if(phase.lashing_start&&!phase.lashing_end&&!confirm('Lashing başlangıcı kayıtlı, lashing bitişi yok. Operasyon gerçekten tamamlandı mı?'))return;const f91=await result(db.from('checklist_templates').select('id').eq('service_type','final_photos91'));const ids91=f91.map(t=>t.id);const c91=ids91.length?await result(db.from('checklist_responses').select('is_completed').eq('operation_id',op.id).in('template_id',ids91)):[];const missing91=c91.filter(c=>!c.is_completed).length;if(missing91&&!confirm('Final ambar resimleri: '+missing91+' fotoğraf eksik. Eksik fotoğrafla operasyon bitişi kaydedilsin mi?'))return}catch(e91){return say('Final fotoğraf listesi kontrol edilemedi: '+e91.message)}}
    if(!confirm([op.vessel||op.port,label,display78(stamp)+' TR',was?'Önceki saat değiştirilsin mi?':k==='operation_end_time'?'Operasyon bitişi kaydedilecek. Final kontrol listesinde kalacak; arşive yönetici kaldıracak. Kaydedilsin mi?':'Kaydedilsin mi?'].filter(Boolean).join(' · ')))return;
    saving=true;draw();say('Kaydediliyor…');
    for(const c of f.elements)c.disabled=true;
@@ -545,6 +545,7 @@ function timeline78(parent,operation,staff=false,test=false){
   if(conflict){close();say('Bu kayıt başka bir oturumda değişti. Güncel saatler yukarıda.')}
  };
  draw();
+ if(!test)phasePanel95(panel,op,staff).catch(()=>{});
  return panel;
 }
 async function syncTimes78(){
@@ -803,6 +804,7 @@ async function duty77(host,op,shift){
    if(want('status'))clock85=await work85(zone,op,shift);
    if(want('cargo')||want('free'))survey85(zone,op,shift,photos,add);
   }
+  await customUploads95(zone,op,shift,'shift');
   photoForm77(hold,op,shift,'hold',add);
   if(!photos.some(x=>x.kind==='nitrate'))photoForm77(nit,op,shift,'nitrate',add);
   render();
@@ -1000,7 +1002,7 @@ function board75(root,ops,vs,files,checks,staff,profiles,customers){
   const meta=el('div',undefined,title);
   el('small',ref80(o)+' · '+(o.status==='ongoing'?'Devam ediyor':'Bekliyor'),meta);
   el('h3',o.vessel,meta);editor83(card,o);
-  el('div',[o.port,o.service_type,company].filter(Boolean).join(' · '),meta);
+  el('div',[o.port,o.service_type,company].filter(Boolean).join(' · '),meta);phaseBadge95(meta,o);
   if(vessel?.archived74)el('span','Gemi arşivde · Operasyon açık',meta).className='vesselNote80';
   const list=files.filter(f=>f.operation_id===o.id),photos=list.filter(f=>/\.(jpg|jpeg|png|webp|heic|heif|avif)$/i.test(f.file_name));
   const pending=list.filter(f=>f.category85!=='port'&&!f.approved75&&!f.customer_visible).length;
@@ -1350,7 +1352,7 @@ function startUploads81(parent,op,checks,templates,final91=false){
  const label=el('summary','',d);
  const remark85=choice81(d,'Remarks var · Seçeceğim fotoğrafları işaretle');const jump=final91?null:parent.jump81;
  if(final91)el('p','Yükleme veya tahliye tamamlandığında operasyon bitişinden önce dört farklı açıdan fotoğraf yükleyin.',d).className='muted';
- const refreshJump=n=>{if(jump)jump.textContent=groupName91+' · '+n+' / '+items.length};
+ const refreshJump=n=>{if(jump){parent.standardDone95=n;parent.standardCount95=items.length;jump.textContent=groupName91+' · '+(n+(parent.extraDone95||0))+' / '+(items.length+(parent.extraCount95||0))}};
  function refresh(){
   const done=items.filter(x=>x.c.is_completed).length;
   if(!final91){op.startDone85=done===items.length;op.refreshFree85?.()}refreshJump(done);label.textContent=groupName91+' · '+done+' / '+items.length+' yüklendi';
@@ -1776,7 +1778,7 @@ function jobs83(rows,refs){
    const head=el('div',undefined,card);head.className='line80';
    el('h3',o.vessel,head);
    el('span',state93(o),head).className=open80(o)?'ok80':'muted';
-   el('p',[company,o.port,o.service_type,o.start_date?.slice(0,10),ref80(o)].filter(Boolean).join(' · '),card);
+   el('p',[company,o.port,o.service_type,o.start_date?.slice(0,10),ref80(o)].filter(Boolean).join(' · '),card);phaseBadge95(card,o);
    editor83(card,o);
    if(open80(o))tracking76(card,o,true);
    const actions=el('div',undefined,card);actions.className='actions80';
@@ -1845,7 +1847,10 @@ function survey85(zone,o,h,photos,add){
  const items=pre?[...cargo.slice(0,3),'Rıhtımda yük','Yükün genel durumu','Kaldırma ekipmanı','Yük aktarımı','Ambar içi','Üstten ambar','İstif detayı','Koruma ve bağlama','Vardiya genel görünümü']:o.service_type==='Tally'&&want85(o,'cargo')?cargo:[];
  const box=el('details',undefined,zone);box.className='fold80';const head=el('summary','',box);
  el('p','Bu fotoğraflar müşteriye görünür. Liman giriş ve çıkışı için ayrı alanı kullanın.',box);
- const remark=choice81(box,'Remarks var · Seçili fotoğrafları işaretle'),grid=el('div',undefined,box);
+ const remark=choice81(box,'Remarks var · Seçili fotoğrafları işaretle');
+ const coil=o.cargo75==='Rulo sac / Steel coils'?coilForm95(box,o,h,()=>{remark.checked=false;coil.hidden=true;say('Coil remarks kaydedildi; yönetici listesinden indirebilir.',true)}):null;
+ if(coil){coil.hidden=true;remark.onchange=()=>{coil.hidden=!remark.checked;if(remark.checked)coil.scrollIntoView?.({block:'nearest'})}}
+ const grid=el('div',undefined,box);
  const free=el('div',undefined,box),say=feedback77(box);
  const has=i=>photos.some(x=>x.kind==='survey'&&x.item85===i);
  const buttons=items.map((name,i)=>action(grid,name,()=>pick(i+1)));
@@ -1857,12 +1862,13 @@ function survey85(zone,o,h,photos,add){
   head.textContent=(items.length?'Zorunlu vardiya fotoğrafları · '+n+' / '+items.length:'Fotoğraflar')+' · Ek '+photos.filter(x=>x.kind==='free').length;
   buttons.forEach((b,i)=>{b.textContent=(has(i+1)?'✓ ':'')+(i+1)+'. '+items[i];b.className=has(i+1)?'secondary78':'';b.disabled=!!o.uploading85});
   o.missing85=items.length-n;
-  const locked=o.missing85||o.start_photos81?.length&&!o.startDone85;
+  const locked=o.missing85||o.missingstart95||o.missingshift95||o.start_photos81?.length&&!o.startDone85;
   camera.disabled=extra.disabled=!!locked||!!o.uploading85;hint.textContent=locked?'Serbest çekim için önce başlangıç ve vardiya fotoğraflarını tamamlayın.':'';
  }
  function pick(item,capture=false){
   if(o.uploading85)return;
   const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=!capture;if(capture)i.setAttribute('capture','environment');
+  if(coil&&remark.checked){say('Coil hasarı için yukarıdaki etiketli Remarks formunu kullanın.');return}
   const flag=remark.checked;
   i.onchange=async()=>{
    let n=0;
@@ -1966,7 +1972,7 @@ function photoZipAction89(host,o,loadRows,date=''){
  const select=el('select',undefined,el('label','Fotoğraf vardiyası',host));el('option','Tüm vardiyalar (ayrı klasörler)',select).value='';
  const active=actor=>me?.id===actor&&me?.role==='admin'&&host.isConnected;
  async function rows91(){
-  const [data,staff,profiles]=await Promise.all([loadRows(),all68('staff','id,profile_id'),all68('profiles','id,full_name')]);return [...data,staff,profiles];
+  const [data,staff,profiles]=await Promise.all([loadRows(),all68('staff','id,profile_id'),all68('profiles','id,full_name')]);const [files,photos,shifts]=data;return [files,await zipExtra95(o,photos),shifts,staff,profiles];
  }
  const choose=action(host,'Vardiya listesini getir',async()=>{
   const actor=me?.id;feedback.textContent='Vardiyalar alınıyor…';
@@ -2027,6 +2033,7 @@ const stamp93=v=>v?new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul
 function reviewActions93(host,o,{final=true}={}){
  if(!owner78())return;
  if(final)action(host,'Final raporu çıkar',()=>reportPicker94(o.id));
+ if(o.cargo75==='Rulo sac / Steel coils')action(host,'Remarks list indir',()=>remarksReport95(o)).className='secondary78';
  async function change(kind){
   if(kind==='archive'){
    const [cs,ts]=await Promise.all([result(db.from('checklist_responses').select('template_id,is_completed').eq('operation_id',o.id)),query('checklist_templates')]);
@@ -2159,6 +2166,283 @@ async function customerPhotos94(dlg,o,checks,templates,controls,print){
  }catch(e){if(active())status.textContent='Final fotoğrafları alınamadı. Raporu kapatıp tekrar deneyin. '+e.message}
 }
 
+
+const phaseLabels95={loading_end:['Yükleme bitişi','Loading completed'],lashing_start:['Lashing başlangıcı','Lashing commenced'],lashing_end:['Lashing bitişi','Lashing completed']};
+function latestPhase95(rows){
+ const out={};for(const r of [...rows].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||a.id.localeCompare(b.id)))out[r.kind]=r.occurred_at;return out
+}
+function phaseData95(o,phase,en=false){
+ const label=(k)=>phaseLabels95[k][en?1:0],stamp=en?stamp94:stamp93;
+ const rows=Object.keys(phaseLabels95).filter(k=>phase[k]).map(k=>[label(k),stamp(phase[k])]);
+ const durationRows=[];
+ if(phase.loading_end&&o.operation_start_time){const d=duration94(o.operation_start_time,phase.loading_end,en);if(d)durationRows.push([en?'Loading period (elapsed, incl. stoppages)':'Yükleme süresi (brüt, duraklamalar dahil)',d])}
+ if(phase.lashing_start&&phase.lashing_end){const d=duration94(phase.lashing_start,phase.lashing_end,en);if(d)durationRows.push([en?'Lashing period (elapsed)':'Lashing süresi (brüt)',d])}
+ return [...(rows.length?[{name:en?'Loading and lashing milestones':'Yükleme ve lashing saatleri',head:en?['Milestone','Local time (UTC+03:00)']:['Aşama','Türkiye saati'],rows}]:[]),...(durationRows.length?[{name:en?'Loading and lashing duration':'Yükleme ve lashing süreleri',head:en?['Period','Elapsed time']:['Dönem','Geçen süre'],rows:durationRows}]:[])]
+}
+async function phasePanel95(host,o,staff=false){
+ if(o.mode85==='sgs'||!['Pre-Loading','Tally','Pre-Discharge','Lashing'].includes(o.service_type)&&!o.cargo75||!['admin','staff'].includes(me?.role))return;
+ const actor=me,box=el('section',undefined,host);box.className='picker81';
+ el('h3','Yükleme ve lashing aşamaları',box);
+ const state=el('p','',box),list=el('div',undefined,box),say=feedback77(box);
+ const active=()=>box.isConnected&&me===actor;
+ let rows=[],canStaff=false;
+ try{
+  rows=await byOp85('phase_events95',o.id);
+  if(me?.role==='staff'&&!owner78())canStaff=(await result(db.from('shifts').select('id').eq('operation_id',o.id).eq('status','active').is('end_time',null).limit(1))).length>0;
+  if(!active())return;draw();
+ }catch(e){say('Aşamalar alınamadı. '+e.message)}
+ function draw(){
+  list.replaceChildren();const p=latestPhase95(rows);
+  state.textContent=p.loading_end?(p.lashing_end?'Yükleme ve lashing tamamlandı':p.lashing_start?'Yükleme bitti · Lashing devam ediyor':'Yükleme bitti · Operasyon henüz kapanmadı'):(p.lashing_start?'Lashing başladı · Yükleme bitişi henüz girilmedi':'Yükleme bitişi henüz kaydedilmedi');
+  if(o.operation_end_time)state.textContent='Operasyon bitişi kaydedildi.'+(p.lashing_start&&!p.lashing_end?' Lashing bitiş saati kaydedilmemiş.':'');
+  for(const [k,[tr]] of Object.entries(phaseLabels95)){
+   const line=el('div',undefined,list);line.className='line80';el('span',tr+' · '+(p[k]?display78(p[k]):'Bekleniyor'),line);
+   const allowed=!o.archive_at93&&o.status!=='cancelled'&&(owner78()||canStaff&&open80(o)&&!p[k]);
+   if(allowed)action(line,p[k]?'Düzelt':'Saat gir',()=>edit(k,p[k])).className='secondary78';
+  }
+  for(const g of phaseData95(o,p))if(g.name.includes('süreleri'))for(const [name,time] of g.rows)el('p',name+': '+time,list);
+ }
+ function edit(kind,old){
+  list.querySelector('form')?.remove();
+  const f=el('form',undefined,list),value=field75(f,phaseLabels95[kind][0]+' · Türkiye saati','phase95','datetime-local',old?localInput78(old):stamp71());
+  value.step='60';const b=el('button','Kaydet',f);b.type='submit';
+  action(f,'Vazgeç',()=>f.remove()).className='secondary78';
+  f.onsubmit=async e=>{e.preventDefault();if(b.disabled||!active())return;
+   const stamp=value.value+':00+03:00';if(!value.value||!Number.isFinite(Date.parse(stamp)))return say('Geçerli tarih ve saat girin.');
+   if(!confirm(phaseLabels95[kind][0]+' · '+display78(stamp)+' TR. Bu kayıt operasyonu bitirmez. Kaydedilsin mi?'))return;
+   b.disabled=true;try{const row=await result(db.from('phase_events95').insert({operation_id:o.id,kind,occurred_at:stamp}).select('*').single());if(!active())return;rows.push(row);draw();say('Saat kaydedildi. Operasyon kapanmadı.',true)}catch(e){say(e.message)}finally{b.disabled=false}
+  };
+ }
+}
+async function phaseBadge95(host,o){if(!open80(o)||o.mode85==='sgs'||!['admin','staff'].includes(me?.role))return;const actor=me;try{const p=latestPhase95(await byOp85('phase_events95',o.id));if(!host.isConnected||me!==actor||!p.loading_end)return;const b=el('p','Yükleme bitti · '+display78(p.loading_end)+(p.lashing_end?' · Lashing tamamlandı':p.lashing_start?' · Lashing devam ediyor':' · Operasyon açık'),host);b.className='summary84'}catch{}}
+const baseRequests95=['Yan baskı kilitleri','Üst baskı kilitleri','Yağmur suyu tahliye valfleri','Ambar mezarnaları','Ambar kapak sızdırmazlık lastikleri','Ambar kapakları'];
+function requestPresets95(o,phase){
+ const base=phase==='start'&&o.service_type==='Pre-Loading'?baseRequests95.filter(x=>!['Ambar mezarnaları','Ambar kapak sızdırmazlık lastikleri'].includes(x)):baseRequests95;
+ if(phase==='start')return base;
+ const cargo=o.cargo75==='Rulo sac / Steel coils'?['Coil etiketleri ve numaraları','Coil iç gözü ve her iki kenarı','Coil çember ve ambalaj hasarı detayları','Coil takozları ve lashing detayları']:o.cargo75==='Boru / Profil'?['Boru iç kısımları ve açık uçlar','Boru kaplama ve çizik detayları','Boru etiketleri ve demet çemberleri','Boru istif ve lashing detayları']:[];
+ return [...base,...cargo];
+}
+const key95=s=>s.trim().toLocaleLowerCase('tr-TR');
+async function requestsAdmin95(host,o){
+ if(!owner78()||o.mode85==='sgs')return;
+ const box=el('details',undefined,host);box.className='fold80 plan81';box.open=false;
+ el('summary','Diğer · Özel başlangıç ve vardiya fotoğraf talepleri',box);
+ el('p','Yüke özel veya elle yazdığınız talepler yalnızca bu operasyona uygulanır. Her vardiya için seçtiğiniz fotoğraflar yeni vardiyada yeniden istenir.',box);
+ if(o.service_type==='Pre-Loading')el('p','Ambar kapak sızdırmazlık lastikleri ve mezarnalar mevcut standart başlangıç listesinde bulunur. İsterseniz her vardiya için de seçebilirsiniz.',box);
+ const state=el('div',undefined,box),say=feedback77(box);
+ let rows=[],currentPhase='start';const actor=me,active=()=>box.isConnected&&me===actor&&owner78();
+ async function reload(){rows=await byOp85('photo_requests95',o.id);if(active())draw()}
+ function draw(){
+  state.replaceChildren();const phase=el('select',undefined,el('label','Fotoğraf ne zaman istensin?',state));el('option','Başlangıçta bir kez',phase).value='start';el('option','Her vardiyada',phase).value='shift';phase.value=currentPhase;
+  const presetGrid=el('div',undefined,state);presetGrid.className='choices81';
+  const existing=el('div',undefined,state);let choices=[];
+  const custom=el('textarea',undefined,el('label','Diğer · Her satıra bir fotoğraf talebi yaz',state));custom.rows=3;custom.placeholder='Örn. Ambar kapak menteşe ve pimleri';
+  const save=action(state,'Seçilen talepleri ekle',async()=>{
+   const names=[...choices.filter(x=>x.input.checked&&!x.input.disabled).map(x=>x.name),...custom.value.split(/\n/).map(x=>x.trim()).filter(Boolean)];
+   const unique=[...new Map(names.map(n=>[key95(n),n])).values()];
+   if(!unique.length)return say('Bir talep seçin veya yazın.');
+   if(unique.length>30||unique.some(n=>n.length>120||/[\x00-\x1f\x7f]/.test(n)))return say('En fazla 30 talep; her biri 120 karakteri aşmamalı.');
+   try{
+    const ph=phase.value,add=unique.filter(n=>!rows.some(r=>r.phase===ph&&key95(r.label)===key95(n))),revive=rows.filter(r=>r.phase===ph&&!r.active&&unique.some(n=>key95(n)===key95(r.label)));
+    if(add.length)await result(db.from('photo_requests95').insert(add.map(label=>({operation_id:o.id,phase:ph,label}))));
+    if(revive.length)await result(db.from('photo_requests95').update({active:true}).in('id',revive.map(r=>r.id)).eq('operation_id',o.id));
+    await reload();say('Fotoğraf talepleri kaydedildi. Personel görev ekranını yenilediğinde görür.',true);
+   }catch(e){say(e.message);await reload().catch(()=>{})}
+  });
+  function redraw(){
+   presetGrid.replaceChildren();existing.replaceChildren();choices=requestPresets95(o,phase.value).map(name=>{const input=choice81(presetGrid,name);const r=rows.find(x=>x.phase===phase.value&&key95(x.label)===key95(name));input.checked=!!r?.active;input.disabled=!!r?.active||!open80(o);return{name,input}});
+   for(const r of rows.filter(r=>r.phase===phase.value)){
+    const line=el('div',undefined,existing);line.className='line80';el('span',(r.active?'✓ ':'Pasif · ')+r.label,line);
+    if(open80(o))action(line,r.active?'İstemeyi durdur':'Tekrar iste',async()=>{if(!confirm(r.label+(r.active?' artık istenmesin mi? Önceki fotoğraflar korunur.':' yeniden istensin mi?')))return;await result(db.from('photo_requests95').update({active:!r.active}).eq('id',r.id).eq('operation_id',o.id));await reload()}).className='secondary78';
+   }
+   save.disabled=!open80(o);custom.disabled=!open80(o)
+  }
+  phase.onchange=()=>{currentPhase=phase.value;redraw()};redraw();
+ }
+ try{await reload()}catch(e){say('Özel talepler alınamadı. '+e.message)}
+}
+async function registered95(op,item){
+ if(!item.path)item.path='operations/'+op+'/'+me.id+'/'+crypto.randomUUID()+'-'+item.file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+ if(!item.stored){await result(db.storage.from('buya-private-files').upload(item.path,item.file));item.stored=true}
+ if(!item.registered){await result(db.rpc('buya_register_operation_file',{p_operation_id:op,p_file_path:item.path}));item.registered=true}
+ return item.path;
+}
+async function customUploads95(host,o,shift,phase){
+ if(!o||o.mode85==='sgs'||phase==='shift'&&!shift)return;
+ const actor=me,box=el('details',undefined,host);box.className='fold80 upload95';
+ const header=el('summary','Özel '+(phase==='start'?'başlangıç':'vardiya')+' fotoğrafları',box);
+ const say=feedback77(box);
+ try{
+  const [all,allEvidence]=await Promise.all([byOp85('photo_requests95',o.id),byOp85('photo_evidence95',o.id)]);
+  if(!box.isConnected||me!==actor)return;
+  const reqs=all.filter(r=>r.phase===phase&&r.active),ev=allEvidence.filter(e=>phase==='start'?e.shift_id===null:e.shift_id===shift.id);
+  if(!reqs.length){box.remove();o['missing'+phase+'95']=0;return}
+  const done=r=>ev.some(e=>e.request_id===r.id);
+  const refresh=()=>{const n=reqs.filter(done).length;o['missing'+phase+'95']=reqs.length-n;header.textContent='Özel '+(phase==='start'?'başlangıç':'vardiya')+' fotoğrafları · '+n+' / '+reqs.length;if(phase==='start'){host.extraDone95=n;host.extraCount95=reqs.length;if(host.jump81)host.jump81.textContent='Başlangıç fotoğrafları · '+((host.standardDone95||0)+n)+' / '+((host.standardCount95||0)+reqs.length)}o.refreshFree85?.()};
+  for(const req of reqs){
+   const line=el('div',undefined,box);line.className='upload81';
+   const title=el('b','',line);const display=()=>title.textContent=(done(req)?'✓ ':'')+req.label;display();
+   const input=el('input',undefined,el('label','Fotoğraf seç',line));input.type='file';input.accept='image/*';input.multiple=true;
+   let queue=[];input.onchange=()=>{queue=[...input.files].map(file=>({file}));say('')};
+   const b=action(line,'Fotoğrafları yükle',async()=>{
+    if(o.uploading95)return say('Başka fotoğraf yükleniyor.');if(!queue.length)return say('Fotoğraf seçin.');
+    try{queue.forEach(x=>checkImage77(x.file));o.uploading95=true;input.disabled=true;
+     for(const item of queue.filter(x=>!x.done)){
+      if(me!==actor||!box.isConnected)return;
+      const path=await registered95(o.id,item);
+      const row=await result(db.from('photo_evidence95').insert({operation_id:o.id,request_id:req.id,shift_id:phase==='shift'?shift.id:null,file_path:path}).select('*').single());item.done=true;ev.push(row);refresh();display()
+     }
+     input.value='';queue=[];say('Fotoğraflar kaydedildi. Yönetici onayından sonra müşteriye açılabilir.',true)
+    }catch(e){say(e.message+' · Tekrar deneyebilirsiniz.')}finally{o.uploading95=false;input.disabled=false}
+   });
+   line.hasPending81=()=>queue.some(x=>!x.done);
+  }
+  refresh();box.open=!!o['missing'+phase+'95'];
+ }catch(e){say('Özel fotoğraf talepleri alınamadı: '+e.message)}
+}
+const coilAreas95={A:['Dış çevre / dış yüzey','Outer circumference / external surface'],B:['İç göz / iç yüzey','Inner eye / internal surface'],C:['Sol kenar / alın yüzeyi','Left edge / end face'],D:['Sağ kenar / alın yüzeyi','Right edge / end face'],E:['Çelik çember / ambalaj / diğer','Steel strapping / packing / other']};
+function coilCandidates95(raw){
+ const text=String(raw||'').trim(),out=[];
+ const add=v=>{v=String(v||'').trim().replace(/^[#:\s]+|[.,;\s]+$/g,'');if(v.length>=3&&v.length<=100&&/[0-9]/.test(v)&&/^[A-Za-z0-9][A-Za-z0-9./_-]*$/.test(v)&&!out.includes(v))out.push(v)};
+ const lines=text.split(/\r?\n/);
+ for(let i=0;i<lines.length;i++){
+  const m=lines[i].match(/(?:COIL|BOBIN|BOBİN|RULO)\s*(?:N[Oº°.]\.?|NUMBER|NUM(?:BER)?|ID|NR|#)\s*[:#.-]?\s*([A-Z0-9._/-]+)?/i);
+  if(m){add(m[1]);if(!m[1])add(lines[i+1])}
+ }
+ return out.slice(0,8);
+}
+let ocrScript95;
+function ocrEngine95(){
+ if(window.Tesseract?.createWorker)return Promise.resolve(window.Tesseract);
+ if(!ocrScript95)ocrScript95=new Promise((resolve,reject)=>{
+  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';s.integrity='sha384-r1ru3tcf6FhnCFR4B7pIFG+BhFF9LlFtz/P1y4pblWn3AGs9y3lBx5SKLNf4+rED';s.crossOrigin='anonymous';
+  const fail=()=>{clearTimeout(timer);s.remove();ocrScript95=null;reject(Error('OCR motoru açılamadı. Numarayı elle girin.'))};
+  const timer=setTimeout(fail,20000);s.onerror=fail;s.onload=()=>{clearTimeout(timer);if(window.Tesseract?.createWorker)resolve(window.Tesseract);else fail()};document.head.append(s)
+ });return ocrScript95;
+}
+async function recognizeCoil95(file,progress){
+ checkImage77(file);let codes=[];
+ if('BarcodeDetector' in window)try{const detector=new BarcodeDetector(),bitmap=await createImageBitmap(file);try{codes=(await detector.detect(bitmap)).map(x=>x.rawValue).filter(v=>/^[A-Za-z0-9][A-Za-z0-9./_-]{2,99}$/.test(v)&&/\d/.test(v))}finally{bitmap.close()}}catch{}
+ let worker,expired=false,timer;
+ try{
+  const engine=await ocrEngine95();
+  const starting=engine.createWorker('eng',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int',logger:m=>progress?.((m.status||'OCR')+(Number.isFinite(m.progress)?' '+Math.round(m.progress*100)+'%':''))});
+  worker=await Promise.race([starting.then(w=>{if(expired){w.terminate();throw Error('OCR zaman aşımı')}return w}),new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;reject(Error('OCR zaman aşımı'))},45000)})]);
+  clearTimeout(timer);await worker.setParameters({tessedit_pageseg_mode:'11'});
+  const answer=await Promise.race([worker.recognize(file),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('OCR zaman aşımı')),45000)})]);
+  const text=answer.data.text||'',candidates=[...new Set([...coilCandidates95(text),...codes])].slice(0,8);
+  return {candidates,text:text.slice(0,1500)};
+ }catch(e){if(codes.length)return {candidates:[...new Set(codes)].slice(0,8),text:''};throw e}
+ finally{clearTimeout(timer);if(worker)await worker.terminate().catch(()=>{})}
+}
+function coilForm95(host,o,h,onSaved){
+ const box=el('section',undefined,host);box.className='picker81';el('h3','Coil Remarks · Etiket ve hasar bölgeleri',box);
+ el('p','Hasarlı bölgeyi coil çiziminde işaretle. Bir veya birden fazla harf seçebilirsin.',box);
+ const diagram=el('div',undefined,box);diagram.style.cssText='position:relative;width:100%;max-width:520px;aspect-ratio:350/225;margin:8px auto;background:#0a2034;border:1px solid #506781;border-radius:14px;overflow:hidden';
+ const art=el('div',undefined,diagram);art.style.cssText='position:absolute;inset:0';
+ art.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 225" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="body95" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e1e9ef"/><stop offset="45%" stop-color="#8498ad"/><stop offset="100%" stop-color="#455e75"/></linearGradient><radialGradient id="face95"><stop offset="0%" stop-color="#d2dfe9"/><stop offset="100%" stop-color="#869aad"/></radialGradient></defs><ellipse cx="248" cy="111" rx="63" ry="82" fill="#546a80" stroke="#c9d7e4" stroke-width="3"/><path d="M111 29H246C281 29 309 66 309 111S281 193 246 193H111Z" fill="url(#body95)" stroke="#b9c8d5" stroke-width="2"/><path d="M190 29L206 29C241 40 256 78 256 111S240 181 206 193H190C220 180 236 144 236 111S219 42 190 29Z" fill="#b28c42" stroke="#e6c77b" stroke-width="2"/><path d="M255 30C288 43 306 75 306 111S288 179 255 192" fill="none" stroke="#e5eef5" stroke-width="3"/><ellipse cx="111" cy="111" rx="64" ry="82" fill="url(#face95)" stroke="#e3edf4" stroke-width="3"/><ellipse cx="111" cy="111" rx="55" ry="73" fill="none" stroke="#6d8297" stroke-width="1.4"/><ellipse cx="111" cy="111" rx="46" ry="62" fill="none" stroke="#bac9d7" stroke-width="1.5"/><ellipse cx="111" cy="111" rx="30" ry="41" fill="#142b40" stroke="#d9e3eb" stroke-width="2"/><ellipse cx="119" cy="111" rx="18" ry="31" fill="#29465b" opacity=".78"/><path d="M53 164Q79 191 111 193" stroke="#e9f0f5" stroke-width="2" fill="none"/><path d="M139 199H272" stroke="#7790a7" stroke-dasharray="5 5" stroke-width="1.2"/></svg>';
+ const selectedText=el('p','Henüz bölge seçilmedi.',box);selectedText.setAttribute('role','status');
+ const fields=el('div',undefined,box);fields.hidden=true;
+ el('p','Seçilen coil için etiketi bir kez yükleyin. Her işaretlenen bölgeye ayrı hasar fotoğrafı ve açıklama ekleyin.',fields);
+ const label=el('input',undefined,el('label','1. Coil etiket fotoğrafı (zorunlu)',fields));label.type='file';label.accept='image/*';
+ const labelPrev=el('img',undefined,fields);labelPrev.style.maxWidth='100%';labelPrev.style.maxHeight='160px';labelPrev.hidden=true;
+ const no=field75(fields,'2. Coil numarası (etiketten doğrula)','coilno95','text','');no.maxLength=100;
+ const confirmNo=choice81(fields,'Etiketi kontrol ettim, coil numarası doğru');
+ const readout=el('p','',fields),candidates=el('div',undefined,fields),say=feedback77(box);
+ let labelItem=null,suggestion='',url='',reading=false;
+ label.onchange=()=>{if(url)URL.revokeObjectURL(url);labelItem=label.files[0]?{file:label.files[0]}:null;labelPrev.hidden=!labelItem;no.value='';confirmNo.checked=false;suggestion='';readout.textContent='';candidates.replaceChildren();if(labelItem){url=URL.createObjectURL(labelItem.file);labelPrev.src=url}};
+ no.oninput=()=>confirmNo.checked=false;
+ action(fields,'Etiketten coil numarasını oku',async()=>{
+  if(!labelItem)return say('Önce etiketi seçin.');const original=labelItem;reading=true;readout.textContent='Etiket cihazda okunuyor…';say('');
+  try{
+   const r=await recognizeCoil95(original.file,t=>{if(original===labelItem&&box.isConnected)readout.textContent=t});if(original!==labelItem||!box.isConnected)return;
+   candidates.replaceChildren();suggestion=r.candidates[0]||'';if(suggestion){no.value=suggestion;confirmNo.checked=false}
+   for(const v of r.candidates)action(candidates,v,()=>{no.value=v;suggestion=v;confirmNo.checked=false}).className='secondary78';
+   readout.textContent=r.candidates.length?'Önerilen numarayı etiketten kontrol edin.':'Coil numarası güvenilir biçimde okunamadı; elle yazın.';
+   if(r.text){const d=el('details',undefined,candidates);el('summary','Okunan etiket yazısı',d);el('pre',r.text,d).style.whiteSpace='pre-wrap'}
+  }catch(e){readout.textContent='Etiketi otomatik okuyamadık. Numarayı elle yazabilir ve fotoğrafla doğrulayabilirsiniz.'}
+  finally{reading=false}
+ });
+ el('h3','3. Seçilen hasar bölgeleri',fields);
+ const areas=[];const positions={A:[54,16],B:[32,49],C:[16,76],D:[86,50],E:[62,79]};
+ for(const [area,[tr]] of Object.entries(coilAreas95)){
+  const line=el('section',undefined,fields);line.className='upload81';line.hidden=true;
+  const chosen=choice81(line,area+' · '+tr);
+  const body=el('div',undefined,line);body.hidden=true;
+  const description=el('textarea',undefined,el('label','Hasar / remarks açıklaması',body));description.maxLength=500;description.rows=2;description.placeholder='Örn. Outer wrapping torn / dents at edge';
+  const f=el('input',undefined,el('label','Bu bölgenin hasar fotoğrafları',body));f.type='file';f.accept='image/*';f.multiple=true;
+  const [left,top]=positions[area];
+  const pin=action(diagram,area,()=>{chosen.checked=!chosen.checked;updateAreas();if(chosen.checked){if(!labelItem)label.scrollIntoView?.({block:'nearest',behavior:'smooth'});else line.scrollIntoView?.({block:'nearest',behavior:'smooth'})}});
+  pin.style.cssText='position:absolute;left:'+left+'%;top:'+top+'%;transform:translate(-50%,-50%);width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:18px;font-weight:800;border:2px solid white;box-shadow:0 2px 6px #0008;z-index:2;background:#0b2942;color:white';
+  pin.setAttribute('aria-label',area+' · '+tr);pin.title=area+' · '+tr;pin.setAttribute('aria-pressed','false');
+  const item={area,chosen,body,line,pin,description,f,files:[]};
+  f.onchange=()=>item.files=[...f.files].map(file=>({file}));chosen.onchange=updateAreas;areas.push(item);
+ }
+ function updateAreas(){
+  const selected=areas.filter(a=>a.chosen.checked);fields.hidden=!selected.length;
+  selectedText.textContent=selected.length?'Seçilen bölge: '+selected.map(a=>a.area+' · '+coilAreas95[a.area][0]).join(' / '):'Henüz bölge seçilmedi.';
+  for(const a of areas){a.line.hidden=a.body.hidden=!a.chosen.checked;a.pin.setAttribute('aria-pressed',String(a.chosen.checked));a.pin.style.background=a.chosen.checked?'#e9be68':'#0b2942';a.pin.style.color=a.chosen.checked?'#142638':'white'}
+ }
+ updateAreas();
+ const saved=el('p','',box);
+ const save=action(fields,'Coil remarks kaydını oluştur',async()=>{
+  if(o.uploading95||reading)return say('Önce devam eden işlemi bekleyin.');
+  const number=no.value.trim(),chosen=areas.filter(x=>x.chosen.checked);
+  if(!labelItem||!number||!confirmNo.checked)return say('Etiket fotoğrafı, coil numarası ve numara doğrulama işareti gereklidir.');
+  if(number.length>100||/[\x00-\x1f\x7f]/.test(number))return say('Geçerli coil numarası yazın.');
+  if(!chosen.length||chosen.some(x=>!x.description.value.trim()||!x.files.length)||chosen.some(x=>x.files.length>10)||chosen.reduce((n,x)=>n+x.files.length,0)>20)return say('Her seçili bölgeye açıklama ve fotoğraf ekleyin (toplam en fazla 20).');
+  if(!confirm('Coil '+number+' · '+chosen.map(x=>x.area).join(', ')+' bölgeleri remarks listesine kaydedilsin mi?'))return;
+  const controls=[...box.querySelectorAll('button,input,textarea')];controls.forEach(x=>x.disabled=true);o.uploading95=true;
+  try{
+   checkImage77(labelItem.file);chosen.flatMap(x=>x.files).forEach(f=>checkImage77(f.file));say('Etiket yükleniyor…');
+   const label_path=await registered95(o.id,labelItem),details=[];
+   for(const a of chosen){const paths=[];for(const f of a.files){say(a.area+' hasar fotoğrafı yükleniyor…');paths.push(await registered95(o.id,f))}details.push({area:a.area,description:a.description.value.trim(),paths})}
+   await result(db.from('coil_remarks95').insert({operation_id:o.id,shift_id:h.id,coil_no:number,label_path,ocr_suggestion:suggestion||null,details}));
+   if(url)URL.revokeObjectURL(url);url='';labelPrev.hidden=true;label.value='';labelItem=null;no.value='';confirmNo.checked=false;suggestion='';candidates.replaceChildren();readout.textContent='';
+   for(const a of areas){a.chosen.checked=false;a.description.value='';a.f.value='';a.files=[]}updateAreas();
+   saved.textContent='✓ Coil '+number+' remarks kaydedildi.';say('Yönetici remarks listesinde görebilir.',true);onSaved?.()
+  }catch(e){say(e.message+' · Kayıt tamamlanmadı; yeniden deneyebilirsiniz.')}finally{controls.forEach(x=>x.disabled=false);o.uploading95=false}
+ });
+ box.hasPending81=()=>!!labelItem;
+ return box;
+}
+function coilRows95(rows){
+ return [...rows].sort((a,b)=>a.coil_no.localeCompare(b.coil_no,undefined,{numeric:true})||Date.parse(a.created_at)-Date.parse(b.created_at)).flatMap((r,index)=>r.details.map(d=>({coil:r.coil_no,at:stamp94(r.created_at),area:d.area,location:coilAreas95[d.area]?.[1]||d.area,description:d.description,label:r.label_path,photos:d.paths,shift:r.shift_id,id:r.id})));
+}
+async function remarksReport95(o){
+ if(!owner78())return;const actor=me;
+ const rows=await byOp85('coil_remarks95',o.id);if(me!==actor||!owner78())return;
+ if(!rows.length)return msg('Bu operasyonda henüz coil remarks kaydı yok.');
+ const list=coilRows95(rows);
+ const dlg=el('dialog',undefined,document.body);dlg.id='remarksReport95';dlg.style.cssText='width:95vw;max-width:1050px;max-height:90vh;overflow:auto';
+ const urls=new Set(),style=el('style',undefined,document.head);style.textContent='@media print{body>*:not(#remarksReport95){display:none!important}body>#remarksReport95{display:block!important;position:static!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;border:0!important;color:#172637!important;background:#fff!important}#remarksReport95 .controls95{display:none!important}#remarksReport95 .remarkPhoto95{break-inside:avoid}#remarksReport95 table{width:100%;font-size:10pt;border-collapse:collapse}#remarksReport95 td,#remarksReport95 th{color:#172637!important;background:white!important;border:1px solid #999;padding:4px}#remarksReport95 img{max-height:90mm!important;object-fit:contain}#remarksReport95::backdrop{display:none!important}@page{size:A4;margin:12mm}}';
+ dlg.onclose=()=>{for(const u of urls)URL.revokeObjectURL(u);style.remove();dlg.remove()};dlg.showModal();
+ const controls=el('div',undefined,dlg);controls.className='actions80 controls95';action(controls,'Kapat',()=>dlg.close());const print=action(controls,'Remarks list · PDF kaydet / Yazdır',()=>{if(me===actor&&owner78())window.print()});print.disabled=true;
+ action(controls,'Remarks list · Excel indir',()=>save85(photoSafe89(o.vessel||o.port)+'_Coil_Remarks.xlsx',xlsx85([['Coil number','Local time (UTC+03:00)','Area','Location','Remarks','Label evidence','Damage photo references'],...list.map(x=>[x.coil,x.at,x.area,x.location,x.description,x.label.split('/').pop(),x.photos.map(p=>p.split('/').pop()).join(', ')])])));
+ const status=el('p','Fotoğraflar hazırlanıyor…',controls);
+ el('h2','BUYA INSPECTION · COIL REMARKS LIST',dlg);el('p',[o.vessel||o.port,o.port,reference83(o),stamp94(new Date())].filter(Boolean).join(' · '),dlg);
+ el('p',new Set(rows.map(r=>r.coil_no)).size+' coil(s) · '+list.length+' recorded damage area(s). Locations refer to the recorded photographic views.',dlg);
+ tableRows(list.map(x=>({...x,photoCount:x.photos.length})),dlg,[['coil','Coil no.'],['at','Local time'],['area','Area'],['location','Location'],['description','Remarks'],['photoCount','Damage photos']]);
+ let failed=false,n=0;const active=()=>dlg.isConnected&&me===actor&&owner78();
+ async function photo(path,label,container){
+  if(!active())return;const fig=el('figure',undefined,container);fig.className='remarkPhoto95';fig.style.margin='8px 0';el('figcaption',label,fig);
+  try{const blob=await result(db.storage.from('buya-private-files').download(path));if(!active())return;const u=URL.createObjectURL(blob);urls.add(u);const img=el('img',undefined,fig);img.src=u;img.alt=label;img.style.cssText='max-width:100%;max-height:280px;object-fit:contain';await img.decode();n++;status.textContent=n+' fotoğraf hazır.'}
+  catch(e){failed=true;el('p','Fotoğraf yüklenemedi. Yeniden deneyin.',fig)}
+ }
+ for(const r of [...rows].sort((a,b)=>a.coil_no.localeCompare(b.coil_no,undefined,{numeric:true})||Date.parse(a.created_at)-Date.parse(b.created_at))){
+  if(!active())return;
+  const sec=el('section',undefined,dlg);sec.style.borderTop='1px solid #999';el('h3','Coil '+r.coil_no+' · '+stamp94(r.created_at),sec);
+  await photo(r.label_path,'Coil identification label',sec);
+  for(const d of r.details){el('h4',d.area+' · '+(coilAreas95[d.area]?.[1]||d.area),sec);el('p',d.description,sec);for(const [i,path] of d.paths.entries())await photo(path,'Area '+d.area+' · photo '+(i+1),sec)}
+ }
+ if(active()){status.textContent=failed?'Bazı fotoğraflar yüklenemedi; PDF için yeniden açın.':n+' fotoğraf hazır. Raporu kontrol edip kaydedebilirsiniz.';print.disabled=failed}
+}
+async function zipExtra95(op,photos){
+ const [reqs,evidence,remarks]=await Promise.all([byOp85('photo_requests95',op.id),byOp85('photo_evidence95',op.id),byOp85('coil_remarks95',op.id)]);
+ const reqMap=new Map(reqs.map(r=>[r.id,r]));
+ return [...photos,...evidence.map(e=>({file_path:e.file_path,created_at:e.created_at,shift_id:e.shift_id,kind:'survey',item85:reqMap.get(e.request_id)?.label||'Özel fotoğraf'})),...remarks.flatMap(r=>[{file_path:r.label_path,created_at:r.created_at,shift_id:r.shift_id,kind:'survey',item85:'Coil '+r.coil_no+' Etiket',remarks85:true},...r.details.flatMap(d=>d.paths.map(path=>({file_path:path,created_at:r.created_at,shift_id:r.shift_id,kind:'survey',item85:'Coil '+r.coil_no+' '+d.area,remarks85:true})))])];
+}
+
 function finalData93(o,logs,shifts,events,checks,templates,staff,profiles){
  const person=id=>profiles.find(p=>p.id===staff.find(s=>s.id===id)?.profile_id)?.full_name||'—';
  const t=v=>v===null||v===undefined||v===''?'—':Number(v);
@@ -2178,8 +2462,8 @@ function finalData93(o,logs,shifts,events,checks,templates,staff,profiles){
 }
 async function finalReport93(id,kind='internal',selected=''){
  if(!owner78())return;
- const [o,logs,shifts,events,checks,templates,staff,profiles]=await Promise.all([
-  result(db.from('operations').select('*').eq('id',id).single()),...['log75','shifts','activity85','checklist_responses'].map(t=>byOp85(t,id)),query('checklist_templates'),all68('staff','id,profile_id'),all68('profiles','id,full_name')
+ const [o,logs,shifts,events,checks,templates,staff,profiles,phaseEvents]=await Promise.all([
+  result(db.from('operations').select('*').eq('id',id).single()),...['log75','shifts','activity85','checklist_responses'].map(t=>byOp85(t,id)),query('checklist_templates'),all68('staff','id,profile_id'),all68('profiles','id,full_name'),byOp85('phase_events95',id)
  ]);
  const [v,c]=await Promise.all([result(db.from('vessels').select('vessel_name,imo_number').eq('id',o.vessel_id).single()),result(db.from('customers').select('name').eq('id',o.customer_id).maybeSingle())]);if(!owner78())return;
  Object.assign(o,{vessel:v.vessel_name,imo:v.imo_number,company:c?.name});
@@ -2188,6 +2472,19 @@ async function finalReport93(id,kind='internal',selected=''){
  const within=at=>!watch||Number.isFinite(Date.parse(at))&&Date.parse(at)>=Date.parse(watch.start_time)&&Date.parse(at)<=Date.parse(watch.end_time||now);
  const reportLogs=logs.filter(x=>within(x.at_time)),reportEvents=events.filter(x=>within(x.at85)),reportShifts=watch?[watch]:shifts;
  const groups=customer?customerData94(o,reportLogs,reportShifts,reportEvents,now):finalData93(o,reportLogs,reportShifts,reportEvents,checks,templates,staff,profiles);
+ const phases=latestPhase95(phaseEvents);groups.splice(2,0,...phaseData95(o,phases,customer));
+ if(!customer){
+  const [requests,photos,remarks]=await Promise.all([byOp85('photo_requests95',id),byOp85('photo_evidence95',id),byOp85('coil_remarks95',id)]);
+  const details=[];for(const r of requests){
+   const matches=photos.filter(x=>x.request_id===r.id);
+   if(r.phase==='start')details.push([r.label,'Başlangıç',r.active?(matches.length?'Tamamlandı':'Eksik'):'Pasif',matches.length]);
+   else for(const [i,s] of reportShifts.entries()){const n=matches.filter(x=>x.shift_id===s.id).length;if(n||r.active&&(!s.end_time||Date.parse(r.created_at)<=Date.parse(s.end_time)))details.push([r.label,'Vardiya '+(i+1)+' · '+stamp93(s.start_time),n?'Tamamlandı':'Eksik',n])}
+  }
+  if(details.length)groups.push({name:'Özel fotoğraf talepleri',head:['Talep','Kapsam','Durum','Fotoğraf adedi'],rows:details});
+  const coil=coilRows95(remarks.filter(r=>!watch||r.shift_id===watch.id));
+  if(coil.length)groups.push({name:'Coil remarks özeti',head:['Coil no','Saat','Bölge','Hasar yeri','Remarks','Fotoğraf'],rows:coil.map(r=>[r.coil,r.at,r.area,r.location,r.description,r.photos.length])});
+ }
+ if(!owner78())return;
  document.getElementById('finalReport93')?.close();
  const dlg=el('dialog',undefined,document.body);dlg.id='finalReport93';dlg.style.maxWidth='min(98vw,1000px)';dlg.style.width='95vw';dlg.style.maxHeight='90vh';dlg.onclose=()=>dlg.remove();
  if(!document.getElementById('printStyle93')){const css=el('style',undefined,document.head);css.id='printStyle93';css.textContent='@media print{body>*:not(#finalReport93){display:none!important}body{overflow:visible!important;background:white!important}#finalReport93{display:block!important;position:static!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;margin:0!important;border:none!important;color:#172637!important;background:white!important;padding:0!important}#finalReport93 .controls93,#finalReport93 .omit94{display:none!important}#finalReport93 .customerPhotos94{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8mm}#finalReport93 .customerPhotos94.omit94{display:none!important}#finalReport93 .customerPhoto94{break-inside:avoid;margin:0}#finalReport93 .customerPhoto94 img{width:100%;max-height:85mm;object-fit:contain}#finalReport93 .customerPhoto94 figcaption{font-size:9pt;color:#172637!important}#finalReport93 table{width:100%;border-collapse:collapse;font-size:10pt}#finalReport93 th,#finalReport93 td{background:white!important;color:#172637!important;border:1px solid #aab6c2;padding:6px}#finalReport93 thead{display:table-header-group}#finalReport93 tr{break-inside:avoid}#finalReport93 .tablewrap{overflow:visible!important}#finalReport93 h3{break-after:avoid}#finalReport93::backdrop{display:none!important}@page{size:A4;margin:12mm}}'}
@@ -2202,6 +2499,7 @@ async function finalReport93(id,kind='internal',selected=''){
  el('p',[o.vessel,o.port,reference83(o)||ref80(o),customer?'Local time (UTC+03:00)':'Türkiye saati (UTC+03:00)',customer?'Issued: '+stamp94(now):'Oluşturma: '+stamp93(now)].filter(Boolean).join(' · '),dlg);
  if(watch)el('p',customer?'Selected attendance watch: '+stamp94(watch.start_time)+' – '+(stamp94(watch.end_time)||'report time')+'. Quantity/status entries are limited to this watch. Vessel totals, operation timeline and final hold photographs refer to the entire operation.':'Seçili vardiya: '+stamp93(watch.start_time)+' – '+(watch.end_time?stamp93(watch.end_time):'rapor anı')+'. Tonaj ve durum kayıtları vardiya kapsamındadır; gemi toplamları, gemi saatleri ve kontrol listesi tüm operasyonu kapsar.',dlg);
  if(customer){
+  if(phases.loading_end&&!o.operation_end_time)el('p',phases.lashing_end?'Loading and lashing completion have been recorded; the overall operation remains open.':phases.lashing_start?'Loading has been completed; lashing remains in progress as recorded.':'Loading completion has been recorded; the overall operation remains open.',dlg);
   el('p',o.status==='completed'&&o.operation_end_time?'Operation completion has been recorded.':'Operational status at the time of reporting: '+(o.status==='cancelled'?'Cancelled':o.status==='pending'?'Pending':'In progress'),dlg);
   el('p','This preliminary report summarises recorded operational information only. It does not constitute a final survey report or a certification of cargo condition. '+(o.service_type==='Pre-Loading'?'Our full pre-loading survey report will be issued as soon as possible.':'Our full survey report will be issued as soon as possible.'),dlg);
   el('p','Elapsed periods include any stoppages. Attendance durations are shown separately and are not added together as vessel working time.',dlg);
@@ -2220,7 +2518,7 @@ async function reviewUploads93(card,op){
  if(!card.isConnected)return;
  const d=el('details',undefined,card);d.open=true;d.className='fold80';el('summary','Final kontrolü · Eksik fotoğraf ve evraklar',d);
  el('p','Operasyon bitişi kaydedildi. Yeni vardiya veya tonaj açılmaz; arşivlenene kadar mevcut belge ve fotoğraf eksiklerini tamamlayabilirsiniz.',d);
- startUploads81(d,op,checks,templates);startUploads81(d,op,checks,templates,true);
+ startUploads81(d,op,checks,templates);await customUploads95(d,op,null,'start');startUploads81(d,op,checks,templates,true);
  const docs=checks.filter(c=>!['start_photos81','preloading_extra91','custom_start92','final_photos91'].includes(templates.find(t=>t.id===c.template_id)?.service_type));
  if(docs.length)batch67(d,op.id,docs,templates);
 }
@@ -2283,7 +2581,7 @@ async function view85(id){
  const date=el('input',undefined,el('label','Tarih · Türkiye saati',root));date.type='date';
  action(root,'Tüm tarihler',()=>{date.value='';draw()}).className='secondary78';
  const ui=el('div',undefined,root);
- const entries=[...[...events78,...testEvents81].filter(([k])=>o[k]).map(([k,v])=>[o[k],v]),...events.map(x=>[x.at85,states85[x.state][0],x.detail]),...logs.map(x=>[x.at_time,'Toplam',x.tons+' t · '+x.pieces+' adet']),...shifts.flatMap(x=>[[x.start_time,'Giriş',who(x.staff_id)],[x.end_time,'Çıkış',who(x.staff_id)]]),...photos.map(x=>[x.created_at,photoText77(x),x.remarks85?'Remarks':''])].filter(x=>x[0]).sort((a,b)=>Date.parse(a[0])-Date.parse(b[0]));
+ const phaseEvents=await byOp85('phase_events95',id);const entries=[...Object.entries(latestPhase95(phaseEvents)).map(([k,t])=>[t,phaseLabels95[k][0]]),...[...events78,...testEvents81].filter(([k])=>o[k]).map(([k,v])=>[o[k],v]),...events.map(x=>[x.at85,states85[x.state][0],x.detail]),...logs.map(x=>[x.at_time,'Toplam',x.tons+' t · '+x.pieces+' adet']),...shifts.flatMap(x=>[[x.start_time,'Giriş',who(x.staff_id)],[x.end_time,'Çıkış',who(x.staff_id)]]),...photos.map(x=>[x.created_at,photoText77(x),x.remarks85?'Remarks':''])].filter(x=>x[0]).sort((a,b)=>Date.parse(a[0])-Date.parse(b[0]));
  const visible=t=>!date.value||day85(t)===date.value;
  function draw(){
   ui.replaceChildren();
@@ -2988,7 +3286,7 @@ async function dashboard65(){const token=++generation;const root=el('div');$('#c
  const grid=el('div',undefined,more);grid.className='cards';for(const [n,v] of [['Operasyonlar',ops.length],['Aktif personel',staff.filter(x=>x.is_active).length],['Müşteriler',customers.length],['Gemiler',vessels.length],['Evrak uyarıları',alerts.length],['Açık kontrol maddesi',checks.filter(x=>!x.is_completed).length]]){const c=el('div',undefined,grid);c.className='card';el('small',n,c);el('div',String(v),c).className='number';}const c=el('div',undefined,more);c.className='card';el('h3','Son 6 ay · Açılan operasyonlar',c);const bars=el('div',undefined,c);bars.className='chartbar';const months=Array.from({length:6},(_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+i);return {label:d.toLocaleDateString('tr-TR',{month:'short'}),count:ops.filter(o=>String(o.created_at||'').slice(0,7)===`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`).length};});const max=Math.max(1,...months.map(m=>m.count));for(const m of months){const col=el('div',undefined,bars);col.className='barcol';el('strong',String(m.count),col);const bar=el('div',undefined,col);bar.className='bar';bar.style.height=(m.count/max*125)+'px';el('small',m.label,col);}const documents80=el('details',undefined,root);documents80.className='compactDetails80';el('summary','Personel evrak uyarıları · '+alerts.length,documents80);tableRows(alerts,documents80,[['person','Personel'],['document','Evrak'],['status','Durum']],(r,c)=>action(c,'Dosya',()=>personDetail({...r.staff,person:r.person})));const all=el('details',undefined,root);all.className='compactDetails80';el('summary','Tüm kontrol listeleri · '+ops.length,all);tableRows(ops.map(o=>({...o,vessel:vessels.find(v=>v.id===o.vessel_id)?.vessel_name||o.vessel_id,number83:reference83(o),missing:checks.filter(x=>x.operation_id===o.id&&!x.is_completed).length})),all,[['vessel','Gemi'],['number83','Dosya / rapor no'],['service_type','Survey'],['missing','Açık madde']],(r,c)=>action(c,'Kontrol merkezi',()=>operationDetail(r)));if(docs.length===500||reqs.length===500)el('p','Evrak özeti ilk 500 kayıtla sınırlıdır.',documents80).className='muted';msg('');}catch(e){msg(e.message);}}
 async function operationDetail(op,focusFiles=false){++generation;const root=el('div');$('#content').replaceChildren(root);$('#title').textContent='Survey kontrol merkezi';action(root,'Geri',()=>navigate('home'));try{const [rawChecks,templates,assignments,staff,files]=await Promise.all([result(db.from('checklist_responses').select('*').eq('operation_id',op.id)),query('checklist_templates'),result(db.from('assignments').select('*').eq('operation_id',op.id)),query('staff'),result(db.from('operation_files').select('*').eq('operation_id',op.id))]);el('h3',[op.vessel||op.port,op.service_type,ref80(op)].join(' · '),root);
 if(!root.isConnected)return;
-action(root,'Tarih, rapor ve evrak indir',()=>view85(op.id));reviewActions93(root,op);photoZipAction89(root,op,()=>Promise.all(['operation_files','shift_photos77','shifts'].map(t=>byOp85(t,op.id))));editor83(root,op);if(op.mode85!=='sgs')editPlan81(root,op);
+action(root,'Tarih, rapor ve evrak indir',()=>view85(op.id));reviewActions93(root,op);photoZipAction89(root,op,()=>Promise.all(['operation_files','shift_photos77','shifts'].map(t=>byOp85(t,op.id))));editor83(root,op);if(op.mode85!=='sgs'){editPlan81(root,op);await requestsAdmin95(root,op)}
 timeline78(root,op);
 foldTests81(root,op).open=true;
 chatLink79(root,op.id);
@@ -3020,7 +3318,7 @@ const pendingCount=files.filter(pending80).length;
 const fileBox=el('div',undefined,root);
 function drawFiles80(only){
  fileBox.replaceChildren();
- tableRows(files.filter(f=>!only||pending80(f)).sort((a,b)=>Number(pending80(b))-Number(pending80(a))||Date.parse(b.created_at)-Date.parse(a.created_at)).map(f=>({...f,request:shiftInfo.get(f.file_path)||templates.find(t=>t.id===checks.find(c=>c.id===evidence.find(e=>e.file_path===f.file_path)?.response_id)?.template_id)?.item_name||'Diğer'})),fileBox,[['request','Talep'],['file_name','Dosya']],(r,c)=>{action(c,'Görüntüle',()=>photoPreview80(r.file_path,c));review75(c,r,()=>operationDetail(op,true))});
+ tableRows(files.filter(f=>!only||pending80(f)).sort((a,b)=>Number(pending80(b))-Number(pending80(a))||Date.parse(b.created_at)-Date.parse(a.created_at)).map(f=>({...f,request:shiftInfo.get(f.file_path)||templates.find(t=>t.id===checks.find(c=>c.id===evidence.find(e=>e.file_path===f.file_path)?.response_id)?.template_id)?.item_name||f.label85||'Diğer'})),fileBox,[['request','Talep'],['file_name','Dosya']],(r,c)=>{action(c,'Görüntüle',()=>photoPreview80(r.file_path,c));review75(c,r,()=>operationDetail(op,true))});
  for(const b of fileFilter.children)b.setAttribute('aria-pressed',String((b.dataset.pending==='1')===only));
 }
 if(pendingCount){
@@ -3161,7 +3459,7 @@ for(const r of rows){
  const closed=['cancelled','completed'].includes(op?.status);
  el('p',[op?.port,op?.service_type,op?.cargo75,op?ref80(op):'',reference83(op),shift?'Giriş · '+tr75(shift.start_time):'',closed?'Operasyon kapalı':''].filter(Boolean).join(' · '),card).className='muted';
  const sgs=op?.mode85==='sgs';
- if(sgs)el('p','SGS Tally · Sadece giriş ve çıkış',card);
+ if(sgs)el('p','SGS Tally · Sadece giriş ve çıkış',card);else if(op)phaseBadge95(card,op);
  if(op&&!closed&&want85(op,'tons')){
   const info=el('p','',card);info.className='summary84';
   op.render84=()=>{info.textContent=[op.updated75?'Gemi toplamı · '+tons77(op.tons75)+' · '+tr75(op.updated75):'Henüz tonaj girilmedi',op.target75?'Hedef · '+tons77(op.target75):'',!shift&&r.scheduled82?'Tonaj girişi vardiya fotoğrafından sonra açılır.':''].filter(Boolean).join(' · ')};
@@ -3207,9 +3505,11 @@ for(const r of rows){
   try{
    if(!shift&&watch&&!watch.allowed())return say('Giriş için kabul ettiğiniz vardiya saatini bekleyin.');
    const f=photo.files[0];checkImage77(f);
-   if(op?.uploading85)return say('Fotoğraflar yükleniyor. Lütfen bekleyin.');
-   if(shift&&op?.missing85&&!confirm(op.missing85+' zorunlu fotoğraf eksik. Eksik kayıtla çıkışı onaylıyor musunuz?'))return;
-   if([...card.querySelectorAll('.upload81')].some(x=>x.hasPending81?.())){jump80(startArea.querySelector('.start81'));return say('Önce seçtiğiniz başlangıç fotoğraflarını yükleyin veya seçimi kaldırın.')}
+   if(op?.uploading85||op?.uploading95)return say('Fotoğraflar yükleniyor. Lütfen bekleyin.');
+   const missing95=(op?.missing85||0)+(op?.missingshift95||0)+(op?.missingstart95||0);
+   if(shift&&missing95&&!confirm(missing95+' zorunlu fotoğraf eksik. Eksik kayıtla çıkışı onaylıyor musunuz?'))return;
+   if([...card.querySelectorAll('.upload81')].some(x=>x.hasPending81?.())){jump80(startArea.querySelector('.start81'));return say('Önce seçtiğiniz fotoğrafları yükleyin veya seçimi kaldırın.')}
+   if(shift&&[...card.querySelectorAll('.picker81')].some(x=>x.hasPending81?.())&&!confirm('Coil remarks kaydedilmedi. Yine de vardiya kapatılsın mı?'))return;
    if(card.querySelector('form button:disabled'))throw Error('Önce kaydın tamamlanmasını bekleyin.');
    const pending=card.querySelectorAll('.duty77 input[type=file],.duty77 input[name=tons],.duty77 input[name=kg90]');
    if(shift&&[...pending].some(x=>x.value)&&!confirm('Kaydedilmemiş girişler var. Yine de vardiya kapatılsın mı?'))return;
@@ -3243,7 +3543,7 @@ for(const r of rows){
  try{
   const [checks,templates]=await Promise.all([result(db.from('checklist_responses').select('*').eq('operation_id',r.operation_id)),query('checklist_templates')]);
   const normal=checks.filter(c=>{const k=templates.find(t=>t.id===c.template_id)?.service_type;return op?.service_type==='Pre-Loading'?k==='docs85':!['start_photos81','preloading_extra91','final_photos91'].includes(k)});
-  if(op){startUploads81(startArea,op,checks,templates);startUploads81(startArea,op,checks,templates,true)}
+  if(op){startUploads81(startArea,op,checks,templates);await customUploads95(startArea,op,null,'start');startUploads81(startArea,op,checks,templates,true)}
   if(normal.length||(!checks.length&&op?.service_type!=='Tally'))batch67(other,r.operation_id,normal,templates);
   else other.hidden=true;
   if(normal.length)tableRows(normal.map(c=>({...c,item:templates.find(t=>t.id===c.template_id)?.item_name||c.id,state:c.is_completed?'Tamamlandı':'Eksik'})),other,[['item','Kontrol maddesi'],['state','Durum']]);
