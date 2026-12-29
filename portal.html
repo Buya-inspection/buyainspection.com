@@ -2714,6 +2714,27 @@ function billingFields97(host,customers,base={},defaultId='',requireAddress=true
  return {read,fill,select,inputs}
 }
 
+function bankFields98(host,base={}){
+ const section=group86(host,'picker81');el('h3','Ödeme bilgileri · banka / IBAN',section);const g=group86(section);
+ const fields={};
+ for(const [key,label,max] of [['bankName','Banka adı',95],['accountHolder','Hesap sahibi / lehtar',95],['iban','IBAN',44],['swift','SWIFT / BIC',15]]){
+  const a=field75(g,label,'bank98_'+key,'text',base[key]||'',false);a.maxLength=max;fields[key]=a;
+ }
+ el('small','İsteğe bağlıdır. Yalnız girilen ödeme bilgileri PDF’ye eklenir. Para birimine uygun banka hesabını kontrol edin.',section);
+ return {fields,read(){
+  const out=Object.fromEntries(Object.entries(fields).map(([k,a])=>[k,a.value.trim()]));
+  out.iban=out.iban.replace(/\s+/g,'').toUpperCase();out.swift=out.swift.replace(/\s+/g,'').toUpperCase();
+  if(out.iban){
+   const i=out.iban;
+   if(!/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(i)||i.startsWith('TR')&&(!/^TR[0-9]{24}$/.test(i)))throw Error('IBAN biçimini kontrol edin.');
+   let rem=0;for(const k of i.slice(4)+i.slice(0,4)){const n=k>='A'&&k<='Z'?String(k.charCodeAt(0)-55):k;for(const digit of n)rem=(rem*10+Number(digit))%97}
+   if(rem!==1)throw Error('IBAN kontrol hanesi geçersiz. Bankanızdan doğrulayın.');
+  }
+  if(out.swift&&!/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(out.swift))throw Error('SWIFT/BIC 8 veya 11 karakter olmalı.');
+  return out
+ }}
+}
+
 async function finance86(key='bills71',focus=''){
  if(!owner78())return msg('BuYa Finans için şirket sahibi hesabı gerekli.');
  const token=++generation,root=group86(document.createElement('div'),'fin86');$('#content').replaceChildren(root);$('#title').textContent='BuYa Finans';msg('Kayıtlar yükleniyor…');
@@ -2808,6 +2829,7 @@ async function finance86(key='bills71',focus=''){
   type.disabled=true;
   const selected=cs.some(c=>c.id===company.value)?company.value:'';
   const bill=billingFields97(f,cs,base.customer?base:company.value.startsWith('manual:')?{customer:firms.get(company.value)}:base,selected,initial===0);
+  const bank=initial===0?bankFields98(f,base):null;
   const lang=lang85(g,base.lang||cs.find(c=>c.id===selected)?.lang85||'tr');
   const no=field75(g,'Belge no','no','text',x?.no||number87(initial));no.maxLength=42;
   const start=field75(g,'Belge tarihi','start','date',x?.start||iso(0));start.max=iso(0);
@@ -2842,7 +2864,7 @@ async function finance86(key='bills71',focus=''){
    save.disabled=download.disabled=true;
    try{
     const inv=+type.value===0;
-    const data={scope:'staff',...bill.read(),vessel:vessel.value.trim(),port:port.value.trim(),ref:ref.value.trim(),type:+type.value,lang:lang.value,no:no.value.trim(),start:start.value,due:due.value,begin:begin.value,end:end.value,unit:unit.value,people:+people.value,qty:unit.value==='fixed'?1:+qty.value,rate:money86(rate.value),amount:total(),c:currency.value,paid:inv?money86(paid.value):0,note:note.value.trim(),source:x?.source||source?.id,file:x?.file,fileName:x?.fileName};
+    const data={scope:'staff',...bill.read(),...(bank?bank.read():{}),vessel:vessel.value.trim(),port:port.value.trim(),ref:ref.value.trim(),type:+type.value,lang:lang.value,no:no.value.trim(),start:start.value,due:due.value,begin:begin.value,end:end.value,unit:unit.value,people:+people.value,qty:unit.value==='fixed'?1:+qty.value,rate:money86(rate.value),amount:total(),c:currency.value,paid:inv?money86(paid.value):0,note:note.value.trim(),source:x?.source||source?.id,file:x?.file,fileName:x?.fileName};
     if(!data.customer||!data.no||data.due<data.start||data.begin>data.end||!Number.isSafeInteger(data.amount)||data.amount<=0||data.paid>data.amount||data.paid<0)throw Error('Firma, numara, tarihler, ücret ve tahsilatı kontrol edin.');
     if(inv&&file.files[0])await attach87(data,file.files[0]);
     const t=db.from('buya_admin71'),req=x?t.update({payload:data,revision:x.rev+1}).eq('id',x.id).eq('revision',x.rev):t.insert({category:'money',operation_id:null,payload:data});
@@ -2876,6 +2898,7 @@ async function finance86(key='bills71',focus=''){
    if(!jobs.length)el('p','Gemi yoksa Operasyon alanından Personel hizmeti seçebilirsiniz.',f);
   }
   const bill=expense?null:billingFields97(f,cs,base,job(id)?.customer_id||'',type===0);
+  const bank=type===0?bankFields98(f,base):null;
   if(bill&&!x&&!source)jobpick.addEventListener('change',()=>{if(jobpick.value!=='staff')bill.fill(job(jobpick.value)?.customer_id||'')});
   const ref=field75(g,expense?'Açıklama / fiş no':'Belge no','no','text',x?.no||([1,7].includes(type)?(type===1?'TK-':'PF-')+iso(0).replaceAll('-','')+'-'+crypto.randomUUID().slice(0,5).toUpperCase():expense?'':number87(0)));
   ref.maxLength=42;
@@ -2961,7 +2984,7 @@ async function finance86(key='bills71',focus=''){
    e.preventDefault();if(button.disabled||!owner78())return;button.disabled=true;if(download)download.disabled=true;
    try{
     const o=job(jobpick.value);
-    const payload={type,no:ref.value.trim(),start:start.value,due:due?.value||start.value,c:c.value,paid:0,note:note.value.trim(),source:x?.source||source?.id,customer:client(o).name,vessel:o?ship(o):'',...read()};
+    const payload={type,no:ref.value.trim(),start:start.value,due:due?.value||start.value,c:c.value,paid:0,note:note.value.trim(),source:x?.source||source?.id,customer:client(o).name,vessel:o?ship(o):'',...read(),...(bank?bank.read():{})};
     if(!expense&&!o)throw Error('Gemi seçin.');if(type===0&&!payload.service)throw Error('Fatura hizmetini girin.');if(!payload.no||payload.start>payload.due||payload.amount<=0||!Number.isSafeInteger(payload.amount)||!Number.isSafeInteger(payload.paid)||payload.paid<0||payload.paid>payload.amount)throw Error('Tutarı, belge numarasını, tahsilatı ve vadeyi kontrol edin.');
     const file=upload?.files?.[0];
     if(file)await attach87(payload,file);
