@@ -3274,22 +3274,41 @@ async function fleet68(key){
  if(!company){const d=el('details',undefined,root),arch=allShips.filter(v=>v.archived74);el('summary','Gemi arşivi ('+arch.length+')',d);tableRows(arch,d,[['vessel_name','Gemi'],['imo_number','IMO']],(r,c)=>vessel74(r,c,true))}
  }catch(e){if(token===generation)msg(e.message)}
 }
+function customerHistory99(root,history,tr){
+ if(!history.length)return;
+ const box=el('section',undefined,root);box.className='fin86';
+ el('h2',tr?'Tamamlanan operasyonlar':'Completed operations',box);
+ for(const o of history){
+  const card=group86(box,'picker81'),head=group86(card,'line80');
+  el('b',o.vessel||'—',head);
+  const badge=el('strong',tr?'Tamamlanan operasyon':'Completed operation',head);
+  badge.style.color='#21875f';
+  el('p',[o.port,o.service_type,o.file_no83||o.report_no83].filter(Boolean).join(' · '),card);
+  if(o.operation_end_time)el('p',(tr?'Operasyon bitişi':'Operation completed')+' · '+display78(o.operation_end_time)+' TR',card);
+  if(o.tons75!=null||o.pieces75!=null)el('p',(tr?'Son kayıtlı miktar':'Last recorded quantity')+' · '+(o.tons75??'—')+' MT / '+(o.pieces75??'—')+' '+(tr?'adet':'pcs'),card);
+  const info=el('details',undefined,card);info.className='fold80';
+  el('summary',tr?'Operasyon saatleri':'Operation timeline',info);
+  for(const [k,t,en] of [['arrival_time','Varış','Arrival'],['berthing_time','Yanaşma','Berthing'],['operation_start_time','Başlangıç','Started'],['operation_end_time','Tamamlandı','Completed'],['departure_time','Ayrılış','Departure']])if(o[k])el('p',(tr?t:en)+' · '+display78(o[k])+' TR',info);
+ }
+}
 async function customer68(k,root){
- if(me.role!=='customer'||!me.customer_id)throw Error('Access denied');const r=await db.rpc('buya_cases68');
+ if(me.role!=='customer'||!me.customer_id)throw Error('Access denied');
+ const [r,past]=await Promise.all([db.rpc('buya_cases68'),db.rpc('buya_customer_history99')]);
+ const history=past.error?[]:(past.data||[]).filter(x=>x.status==='completed'&&(!x.customer_id||x.customer_id===me.customer_id));
  if(r.error&&!['PGRST202','42883'].includes(r.error.code))throw r.error;
  const legacy=!!r.error;
  const rows=legacy?await result(db.rpc('buya_customer_operations')):r.data;
  const cases=rows.filter(x=>open80(x)&&(!x.customer_id||x.customer_id===me.customer_id)).map(o=>({...o,vessel:o.vessel||o.vessel_name||'—',imo:o.imo||o.imo_number||'—',ref:(o.id||o.operation_id||'').slice(0,8)}));
- for(const b of $('#nav').children){if(b.dataset.key==='daily86')b.textContent=cases[0]?.lang85==='tr'?'Günlük Operasyon':'Daily operations';if(b.dataset.key==='Reports')b.textContent=cases[0]?.lang85==='tr'?'Günlük Raporlar':'Daily reports'}
+ for(const b of $('#nav').children){if(b.dataset.key==='daily86')b.textContent=(cases[0]||history[0])?.lang85==='tr'?'Günlük Operasyon':'Daily operations';if(b.dataset.key==='Reports')b.textContent=(cases[0]||history[0])?.lang85==='tr'?'Günlük Raporlar':'Daily reports'}
  if(k==='daily86'||k==='Reports'){
-  const tr=cases[0]?.lang85==='tr';
+  const tr=(cases[0]||history[0])?.lang85==='tr';
   for(const b of $('#nav').children){if(b.dataset.key==='daily86')b.textContent=tr?'Günlük Operasyon':'Daily operations';if(b.dataset.key==='Reports')b.textContent=tr?'Günlük Raporlar':'Daily reports'}
   $('#title').textContent=k==='daily86'?(tr?'Günlük Operasyon':'Daily operations'):(tr?'Günlük Raporlar':'Daily reports');
   await customer86(root,cases,k==='Reports');
-  if(k==='daily86')return;
+  if(k==='daily86'){customerHistory99(root,history,tr);return;}
   el('h3',tr?'Paylaşılan dosyalar':'Shared files',root)
  }
- if(k==='Operations'){if(!cases.length)el('p','No pending or ongoing operations for your vessels.',root);for(const o of cases){const en=o.lang85!=='tr';ship75(root,o,en);tracking76(root,o,false,en);
+ if(k==='Operations'){if(!cases.length&&!history.length)el('p','No pending or ongoing operations for your vessels.',root);for(const o of cases){const en=o.lang85!=='tr';ship75(root,o,en);tracking76(root,o,false,en);
  const live=el('p',o.activity85?state85(o.activity85,en):'',root);live.className='summary84';
  action(root,en?'Vessel photos':'Gemi fotoğrafları',()=>gallery85(root,o,en));
  watch85(root,o,live,en);chatLink79(root,o.id||o.operation_id)}
@@ -3301,6 +3320,8 @@ async function customer68(k,root){
  if(legacy&&!ids.length)el('p','Please contact the operations desk for report access.',root);
  tableRows(reports.map(f=>{const o=cases.find(x=>(x.id||x.operation_id)===f.operation_id);return {...f,vessel:o?.vessel,port:o?.port,ref:o?.ref,file_no83:o?.file_no83,report_no83:o?.report_no83}}),root,[['ref','Ref.'],['file_no83','File no.'],['report_no83','Report no.'],['vessel','Vessel'],['port','Port'],['created_at','Date'],['remarks85','Remarks'],['file_name','Shared file']],(f,cell)=>action(cell,'Open',()=>photoPreview80(f.file_path,cell)));
  }
+ if(past.error&&!['PGRST202','42883'].includes(past.error.code))el('p','Completed operations could not be loaded. Please refresh.',root);
+ customerHistory99(root,history,(cases[0]||history[0])?.lang85==='tr');
  filter68(root,'Search vessel, reference or port');
  const a=el('a','Contact operations ↗',root);a.href='mailto:info@buyainspection.com';
 }
