@@ -2133,12 +2133,11 @@ function customerData94(o,logs,shifts,events,now){
  const testRows=tests81.filter(([k])=>o[k+'_start81']||o[k+'_end81']).map(([k,tr])=>[enTests[k]||tr,stamp94(o[k+'_start81'])||'—',stamp94(o[k+'_end81'])||'—']);
  const logRows=[...logs].filter(x=>stamp94(x.at_time)).sort((a,b)=>Date.parse(a.at_time)-Date.parse(b.at_time)).map((x,i,arr)=>{const prior=arr[i-1];return [stamp94(x.at_time),x.tons??'—',x.pieces??'—',prior&&nonempty94(x.tons)&&nonempty94(prior.tons)?Math.round((Number(x.tons)-Number(prior.tons))*1000)/1000:'—',prior&&nonempty94(x.pieces)&&nonempty94(prior.pieces)?Number(x.pieces)-Number(prior.pieces):'—']});
  const watchRows=[...shifts].filter(s=>stamp94(s.start_time)).sort((a,b)=>Date.parse(a.start_time)-Date.parse(b.start_time)).map((s,i)=>['Watch '+(i+1),stamp94(s.start_time),stamp94(s.end_time)||'—',duration94(s.start_time,s.end_time,true)||'—']);
- const statusRows=[...events].filter(x=>stamp94(x.at85)&&states85[x.state]?.[1]).sort((a,b)=>Date.parse(a.at85)-Date.parse(b.at85)).map(x=>[stamp94(x.at85),states85[x.state][1]]);
+ const statusRows=[...events].filter(x=>stamp94(x.at85)&&['working','rain','crane','waiting','idle'].includes(x.state)&&states85[x.state]?.[1]).sort((a,b)=>Date.parse(a.at85)-Date.parse(b.at85)).map(x=>[stamp94(x.at85),states85[x.state][1]]);
  return [
   {name:'Vessel and cargo information',head:['Item','Details'],rows:info},
   {name:'Operation timeline',head:['Event','Local time (UTC+03:00)'],rows:timing},
   {name:'Elapsed time',head:['Period','Hours and minutes'],rows:durations94(o,true,now)},
-  {name:'Attendance watches',head:['Watch','Attendance commenced (LT)','Attendance ended (LT)','Duration'],rows:watchRows},
   {name:'Quantity and tally records',head:['Local time','Cumulative MT','Cumulative pieces','Change in MT','Change in pieces'],rows:logRows},
   {name:'Recorded tests (times only)',head:['Test','Start (LT)','End (LT)'],rows:testRows},
   {name:'Recorded operational status',head:['Local time','Status'],rows:statusRows}
@@ -2554,12 +2553,12 @@ async function finalReport93(id,kind='internal',selected=''){
  el('style',undefined,dlg).textContent='#finalReport93 .customerPhotos94{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}#finalReport93 .customerPhoto94{margin:0;padding:8px;border:1px solid #8885;border-radius:8px}#finalReport93 .customerPhoto94 img{display:block;width:100%;max-height:300px;object-fit:contain}#finalReport93 .customerPhoto94 figcaption{font-size:13px}#finalReport93 .customerPhoto94.omit94 img{opacity:.35}#finalReport93 input[type=checkbox]{width:auto;margin:0 6px 8px 0}';
  el('h2',customer?'BUYA INSPECTION · PRELIMINARY OPERATION REPORT':'BUYA INSPECTION · FİNAL OPERASYON RAPORU',dlg);
  el('p',[o.vessel,o.port,reference83(o)||ref80(o),customer?'Local time (UTC+03:00)':'Türkiye saati (UTC+03:00)',customer?'Issued: '+stamp94(now):'Oluşturma: '+stamp93(now)].filter(Boolean).join(' · '),dlg);
- if(watch)el('p',customer?'Selected attendance watch: '+stamp94(watch.start_time)+' – '+(stamp94(watch.end_time)||'report time')+'. Quantity/status entries are limited to this watch. Vessel totals, operation timeline and final hold photographs refer to the entire operation.':'Seçili vardiya: '+stamp93(watch.start_time)+' – '+(watch.end_time?stamp93(watch.end_time):'rapor anı')+'. Tonaj ve durum kayıtları vardiya kapsamındadır; gemi toplamları, gemi saatleri ve kontrol listesi tüm operasyonu kapsar.',dlg);
+ if(watch)el('p',customer?'Selected reporting scope. Quantity/status entries are limited to the selection; vessel totals, operation timeline and final hold photographs refer to the entire operation.':'Seçili vardiya: '+stamp93(watch.start_time)+' – '+(watch.end_time?stamp93(watch.end_time):'rapor anı')+'. Tonaj ve durum kayıtları vardiya kapsamındadır; gemi toplamları, gemi saatleri ve kontrol listesi tüm operasyonu kapsar.',dlg);
  if(customer){
   if(phases.loading_end&&!o.operation_end_time)el('p',phases.lashing_end?'Loading and lashing completion have been recorded; the overall operation remains open.':phases.lashing_start?'Loading has been completed; lashing remains in progress as recorded.':'Loading completion has been recorded; the overall operation remains open.',dlg);
   el('p',o.status==='completed'&&o.operation_end_time?'Operation completion has been recorded.':'Operational status at the time of reporting: '+(o.status==='cancelled'?'Cancelled':o.status==='pending'?'Pending':'In progress'),dlg);
   el('p','This preliminary report summarises recorded operational information only. It does not constitute a final survey report or a certification of cargo condition. '+(o.service_type==='Pre-Loading'?'Our full pre-loading survey report will be issued as soon as possible.':'Our full survey report will be issued as soon as possible.'),dlg);
-  el('p','Elapsed periods include any stoppages. Attendance durations are shown separately and are not added together as vessel working time.',dlg);
+  el('p','Elapsed periods include recorded stoppages; no staff attendance information is included.',dlg);
  }else{
   if(open80(o)||!o.operation_end_time)el('p','TASLAK · Operasyon bitişi henüz kaydedilmedi.',dlg).style.color='#dca85a';
   const missing=checks.filter(c=>!c.is_completed&&templates.find(t=>t.id===c.template_id)?.is_required!==false).length;
@@ -3274,7 +3273,33 @@ async function fleet68(key){
  if(!company){const d=el('details',undefined,root),arch=allShips.filter(v=>v.archived74);el('summary','Gemi arşivi ('+arch.length+')',d);tableRows(arch,d,[['vessel_name','Gemi'],['imo_number','IMO']],(r,c)=>vessel74(r,c,true))}
  }catch(e){if(token===generation)msg(e.message)}
 }
-function customerHistory99(root,history,tr){
+async function finalClientReport100(id){
+ if(me?.role!=='customer')throw Error('Access denied');
+ const actor=me,data=await result(db.rpc('buya_customer_final100',{p_operation_id:id}));
+ if(me!==actor||!data?.operation)throw Error('Completed report is unavailable.');
+ const o=data.operation,groups=customerData94(o,data.logs||[],[],data.events||[],new Date().toISOString());
+ groups.splice(2,0,...phaseData95(o,data.phases||{},true));
+ document.getElementById('finalReport93')?.close();
+ const d=el('dialog',undefined,document.body);d.id='finalReport93';d.style.cssText='width:95vw;max-width:min(98vw,1000px);max-height:90vh';
+ const urls=[];d.onclose=()=>{urls.forEach(u=>URL.revokeObjectURL(u));d.remove()};
+ const controls=group86(d,'actions80 controls93');action(controls,'Close / Kapat',()=>d.close());
+ const print=action(controls,'Download / Print PDF',()=>window.print());print.disabled=true;
+ if(!document.getElementById('printStyle93')){const css=el('style',undefined,document.head);css.id='printStyle93';css.textContent='@media print{body>*:not(#finalReport93){display:none!important}body{overflow:visible!important;background:white!important}#finalReport93{display:block!important;position:static!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;margin:0!important;border:none!important;color:#172637!important;background:white!important;padding:0!important}#finalReport93 .controls93{display:none!important}#finalReport93 table{width:100%;border-collapse:collapse;font-size:10pt}#finalReport93 td,#finalReport93 th{border:1px solid #aab6c2;padding:6px;background:white!important;color:#172637!important}#finalReport93 .customerPhotos94{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8mm}#finalReport93 figure{break-inside:avoid;margin:0}#finalReport93 figure img{width:100%;max-height:85mm;object-fit:contain}#finalReport93 .tablewrap{overflow:visible!important}#finalReport93 h3{break-after:avoid}@page{size:A4;margin:12mm}}'}
+ el('h2','BUYA INSPECTION · FINAL OPERATION TIME REPORT',d);
+ el('p',[o.vessel,o.port,o.report_no83||o.file_no83,'Local time (UTC+03:00)'].filter(Boolean).join(' · '),d);
+ el('p','Completed operation. Recorded vessel events, quantities and final hold photographs. This is an operational summary; the full survey report is separate.',d);
+ for(const g of groups){el('h3',g.name,d);tableRows(g.rows.map(r=>Object.fromEntries(r.map((v,i)=>['c'+i,v]))),d,g.head.map((v,i)=>['c'+i,v]))}
+ el('h3','Final cargo hold photographs',d);const grid=el('div',undefined,d);grid.className='customerPhotos94';grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px';
+ const status=el('p','Loading shared final photographs…',d);status.className='controls93';d.showModal();
+ let shown=0;const names={1:'General view',2:'Forward view',3:'Aft view',4:'View from above'};
+ for(const photo of data.photos||[]){
+  if(me!==actor||!d.isConnected)return;
+  try{const blob=await result(db.storage.from('buya-private-files').download(photo.path));if(me!==actor||!d.isConnected)return;if(!blob?.size)throw Error('empty');const u=URL.createObjectURL(blob);urls.push(u);const fig=el('figure',undefined,grid);const img=el('img',undefined,fig);img.alt=names[photo.sort_order]||'Final hold view';img.style.cssText='width:100%;max-height:300px;object-fit:contain';img.src=u;await img.decode();el('figcaption',img.alt,fig);shown++}catch(e){el('small','A shared final photograph could not be loaded.',grid)}
+ }
+ status.textContent=shown?'Shared final photographs: '+shown:'No approved final photographs shared.';if(!shown)el('p','No approved final hold photographs shared.',grid);print.disabled=false;
+}
+
+function customerHistory99(root,history,tr,files=[]){
  if(!history.length)return;
  const box=el('section',undefined,root);box.className='fin86';
  el('h2',tr?'Tamamlanan operasyonlar':'Completed operations',box);
@@ -3284,6 +3309,11 @@ function customerHistory99(root,history,tr){
   const badge=el('strong',tr?'Tamamlanan operasyon':'Completed operation',head);
   badge.style.color='#21875f';
   el('p',[o.port,o.service_type,o.file_no83||o.report_no83].filter(Boolean).join(' · '),card);
+  const vesselInfo=[o.imo?'IMO: '+o.imo:null,o.vessel_type?(tr?'Gemi tipi: ':'Vessel type: ')+o.vessel_type:null,o.flag?(tr?'Bayrak: ':'Flag: ')+o.flag:null,o.cargo?(tr?'Yük: ':'Cargo: ')+o.cargo:null,o.target?(tr?'Hedef: ':'Target: ')+o.target+' MT':null].filter(Boolean);
+  if(vesselInfo.length)el('p',vesselInfo.join(' · '),card);
+  action(card,tr?'Müşteri final saat raporu (PDF)':'Final operation time report (PDF)',()=>finalClientReport100(o.id));
+  for(const f of files.filter(f=>f.operation_id===o.id&&f.label85==='Evrak · Ship Particulars'&&f.customer_visible&&f.approved75))action(card,tr?'Gemi bilgileri belgesi':'Ship particulars',()=>photoPreview80(f.file_path,card));
+
   if(o.operation_end_time)el('p',(tr?'Operasyon bitişi':'Operation completed')+' · '+display78(o.operation_end_time)+' TR',card);
   if(o.tons75!=null||o.pieces75!=null)el('p',(tr?'Son kayıtlı miktar':'Last recorded quantity')+' · '+(o.tons75??'—')+' MT / '+(o.pieces75??'—')+' '+(tr?'adet':'pcs'),card);
   const info=el('details',undefined,card);info.className='fold80';
@@ -3299,13 +3329,14 @@ async function customer68(k,root){
  const legacy=!!r.error;
  const rows=legacy?await result(db.rpc('buya_customer_operations')):r.data;
  const cases=rows.filter(x=>open80(x)&&(!x.customer_id||x.customer_id===me.customer_id)).map(o=>({...o,vessel:o.vessel||o.vessel_name||'—',imo:o.imo||o.imo_number||'—',ref:(o.id||o.operation_id||'').slice(0,8)}));
+ const pastFiles=history.length?await result(db.from('operation_files').select('id,operation_id,file_path,label85,category85,customer_visible,approved75').in('operation_id',history.map(x=>x.id)).eq('customer_visible',true).eq('approved75',true).eq('category85','document').eq('label85','Evrak · Ship Particulars')):[];
  for(const b of $('#nav').children){if(b.dataset.key==='daily86')b.textContent=(cases[0]||history[0])?.lang85==='tr'?'Günlük Operasyon':'Daily operations';if(b.dataset.key==='Reports')b.textContent=(cases[0]||history[0])?.lang85==='tr'?'Günlük Raporlar':'Daily reports'}
  if(k==='daily86'||k==='Reports'){
   const tr=(cases[0]||history[0])?.lang85==='tr';
   for(const b of $('#nav').children){if(b.dataset.key==='daily86')b.textContent=tr?'Günlük Operasyon':'Daily operations';if(b.dataset.key==='Reports')b.textContent=tr?'Günlük Raporlar':'Daily reports'}
   $('#title').textContent=k==='daily86'?(tr?'Günlük Operasyon':'Daily operations'):(tr?'Günlük Raporlar':'Daily reports');
   await customer86(root,cases,k==='Reports');
-  if(k==='daily86'){customerHistory99(root,history,tr);return;}
+  if(k==='daily86'){customerHistory99(root,history,tr,pastFiles);return;}
   el('h3',tr?'Paylaşılan dosyalar':'Shared files',root)
  }
  if(k==='Operations'){if(!cases.length&&!history.length)el('p','No pending or ongoing operations for your vessels.',root);for(const o of cases){const en=o.lang85!=='tr';ship75(root,o,en);tracking76(root,o,false,en);
@@ -3321,7 +3352,7 @@ async function customer68(k,root){
  tableRows(reports.map(f=>{const o=cases.find(x=>(x.id||x.operation_id)===f.operation_id);return {...f,vessel:o?.vessel,port:o?.port,ref:o?.ref,file_no83:o?.file_no83,report_no83:o?.report_no83}}),root,[['ref','Ref.'],['file_no83','File no.'],['report_no83','Report no.'],['vessel','Vessel'],['port','Port'],['created_at','Date'],['remarks85','Remarks'],['file_name','Shared file']],(f,cell)=>action(cell,'Open',()=>photoPreview80(f.file_path,cell)));
  }
  if(past.error&&!['PGRST202','42883'].includes(past.error.code))el('p','Completed operations could not be loaded. Please refresh.',root);
- customerHistory99(root,history,(cases[0]||history[0])?.lang85==='tr');
+ customerHistory99(root,history,(cases[0]||history[0])?.lang85==='tr',pastFiles);
  filter68(root,'Search vessel, reference or port');
  const a=el('a','Contact operations ↗',root);a.href='mailto:info@buyainspection.com';
 }
