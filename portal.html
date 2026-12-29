@@ -2688,6 +2688,32 @@ function modal86(name){
  const d=el('dialog',undefined,document.body);d.id='finance71';d.className='fin86';d.onclose=()=>d.remove();
  const bar=group86(d,'line80');el('h2',name,bar);action(bar,'Kapat',()=>d.close()).className='secondary78';d.showModal();return d
 }
+// Invoice billing data is a document snapshot, not a change to the Customer master record.
+function billingFields97(host,customers,base={},defaultId='',requireAddress=true){
+ const section=group86(host,'picker81');el('h3','Fatura alıcısı / müşteri bilgileri',section);
+ const g=group86(section);
+ const savedId=Object.hasOwn(base,'clientId')?base.clientId:defaultId;
+ const select=fsel86(g,'Kayıtlı müşteri',[['','Elle gir / farklı firma'],...customers.map(c=>[c.id,c.name])],savedId||'');
+ const inputs={};
+ for(const [key,label,type,max,required] of [['customer','Firma unvanı','text',95,true],['address','Fatura adresi','text',180,requireAddress],['country','Ülke','text',60,false],['taxNo','Vergi / VAT numarası','text',42,false],['taxOffice','Vergi dairesi','text',65,false],['contact','İlgili kişi','text',80,false],['email','Fatura e-posta','email',150,false],['phone','Telefon','tel',45,false]]){
+  inputs[key]=field75(g,label,'bill97_'+key,type,'',required);inputs[key].maxLength=max;
+ }
+ const map=c=>({customer:c?.name||'',address:c?.address||'',country:c?.country||'',taxNo:c?.tax_no||c?.vat_no||'',taxOffice:c?.tax_office||'',contact:c?.contact_person||'',email:c?.email||'',phone:c?.phone||''});
+ const fill=(id,override={})=>{
+  select.value=id||'';const defaults=map(customers.find(c=>c.id===id));
+  for(const k of Object.keys(inputs))inputs[k].value=Object.hasOwn(override,k)?override[k]??'':defaults[k]||'';
+ };
+ fill(savedId,base);select.onchange=()=>fill(select.value);
+ el('small','Bu alanlar yalnız bu belgeye kaydedilir; kayıtlı müşteri bilgileri değişmez. Yurt dışı müşterileri için VAT ve vergi dairesi isteğe bağlıdır.',section);
+ const read=()=>{
+  const v=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.value.trim()]));
+  if(!v.customer||requireAddress&&!v.address)throw Error('Firma unvanı ve '+(requireAddress?'fatura adresi':'müşteri bilgilerini')+' kontrol edin.');
+  if(v.email&&!inputs.email.checkValidity())throw Error('Fatura e-posta adresini kontrol edin.');
+  return {...v,clientId:select.value||null}
+ };
+ return {read,fill,select,inputs}
+}
+
 async function finance86(key='bills71',focus=''){
  if(!owner78())return msg('BuYa Finans için şirket sahibi hesabı gerekli.');
  const token=++generation,root=group86(document.createElement('div'),'fin86');$('#content').replaceChildren(root);$('#title').textContent='BuYa Finans';msg('Kayıtlar yükleniyor…');
@@ -2699,15 +2725,16 @@ async function finance86(key='bills71',focus=''){
  const rows=[...records.filter(r=>r.category==='money'),...misc.filter(r=>r.category==='general')].map(r=>({...r.payload,id:r.id,rev:r.revision,op:r.operation_id||''})).sort((a,b)=>b.start.localeCompare(a.start));
  const routes=misc.filter(r=>r.category==='route'),portKey=s=>String(s||'').trim().toLocaleLowerCase('tr');
  const firms=new Map(cs.map(c=>[c.id,c.name]));
- const buyer=x=>x.scope==='staff'?(x.clientId||'manual:'+x.customer.trim().toLocaleLowerCase('tr')):job(x.op)?.customer_id;
- for(const x of rows)if(x.scope==='staff'&&!firms.has(buyer(x)))firms.set(buyer(x),x.customer);
+ const buyer=x=>Object.hasOwn(x,'clientId')||x.scope==='staff'?(x.clientId||'manual:'+String(x.customer||'').trim().toLocaleLowerCase('tr')):job(x.op)?.customer_id;
+ for(const x of rows)if(buyer(x)&&!firms.has(buyer(x))&&x.customer)firms.set(buyer(x),x.customer);
  const bar=group86(root,'actions80');
  action(bar,'+ Personel hizmeti',()=>personnel87());
  
  const start=type=>op.value==='staff'&&[0,7].includes(type)?personnel87(null,null,type):edit(null,type,op.value==='staff'?'':op.value);
- for(const [k,n] of [[1,'+ Teklif hesapla'],[7,'+ Proforma'],[0,'+ Fatura'],[6,'+ Gider']])action(bar,n,()=>start(k));
+ for(const [k,n] of [[1,'+ Teklif hesapla'],[0,'+ Fatura oluştur'],[6,'+ Gider']])action(bar,n,()=>start(k));
+ action(bar,'+ Fatura hesapla (süre / ücret)',()=>op.value==='staff'?personnel87(null,null,0):edit(null,0,op.value,null,true));
  const filter=group86(root),selectJob=(p,v)=>fsel86(p,'Gemi / operasyon',[['','Tüm operasyonlar'],['staff','Personel hizmetleri'],...jobs.map(o=>[o.id,label(o)])],v);
- const op=selectJob(filter,focus),company=fsel86(filter,'Cari hesap',[['','Tüm firmalar'],...firms.entries()]),period=fsel86(filter,'Belge dönemi',[['all','Tümü'],['day','Gün'],['month','Ay'],['year','Yıl']]),date=field75(filter,'Dönem tarihi','day86','date',iso(0)),kind=fsel86(filter,'Göster',[['all','Tüm kayıtlar'],['open','Alacaklar'],['late','Gecikmiş'],['cost','Giderler'],['offer','Teklif ve proforma']]);
+ const op=selectJob(filter,focus),company=fsel86(filter,'Cari hesap',[['','Tüm firmalar'],...firms.entries()]),period=fsel86(filter,'Belge dönemi',[['all','Tümü'],['day','Gün'],['month','Ay'],['year','Yıl']]),date=field75(filter,'Dönem tarihi','day86','date',iso(0)),kind=fsel86(filter,'Göster',[['all','Tüm kayıtlar'],['open','Alacaklar'],['late','Gecikmiş'],['cost','Giderler'],['offer','Teklif ve eski belgeler']]);
  const reserve=field75(filter,'Tahmini vergi payı %','reserve86','number','',false);reserve.min=0;reserve.max=100;
  const body=group86(root,'body86');
  const refresh=async()=>finance86(key,op.value);
@@ -2735,8 +2762,8 @@ async function finance86(key='bills71',focus=''){
    }
   }
   const ready=jobs.filter(o=>(o.status==='completed'||o.operation_end_time)&&(!company.value||o.customer_id===company.value)&&(!op.value||o.id===op.value)&&!rows.some(x=>x.op===o.id&&[0,7].includes(x.type)));
-  if(ready.length){const box=group86(body,'picker81');el('h3','Tamamlanan işler · Proforma bekliyor',box);
-   for(const o of ready){const offer=rows.find(x=>x.op===o.id&&x.type===1);action(box,label(o)+' → Hazırla',()=>edit(null,7,o.id,offer))}}
+  if(ready.length){const box=group86(body,'picker81');el('h3','Tamamlanan işler · Fatura bekliyor',box);
+   for(const o of ready){const offer=rows.find(x=>x.op===o.id&&x.type===1);action(box,label(o)+' → Hazırla',()=>edit(null,0,o.id,offer,true))}}
   const list=subset.filter(x=>kind.value==='all'||kind.value==='open'&&x.type===0&&x.amount>x.paid||kind.value==='late'&&!x.type&&x.due<iso(0)&&x.amount>x.paid||kind.value==='cost'&&x.type>=2&&x.type<=6||kind.value==='offer'&&[1,7].includes(x.type));
   const header=group86(body,'line80');el('h3','Kayıtlar · '+list.length,header);
   action(header,'Excel indir',()=>save85('BuYa-Finans.xlsx',xlsx85([['Tarih','Firma','Gemi','Belge','Tür','Döviz','Tutar','Tahsilat','Kalan','Vade','Hizmet','Kişi','Birim','Kişi başına','Birim fiyat','Başlangıç','Bitiş'],...list.map(x=>[x.start,x.customer||client(job(x.op)).name,x.vessel||ship(job(x.op)),x.no,types71[x.type],x.c,x.amount/100,x.type?'':x.paid/100,x.type?'':(x.amount-x.paid)/100,x.due,x.scope==='staff'?'Personel':job(x.op)?.service_type,x.people,x.unit,x.qty,x.rate?x.rate/100:'',x.begin,x.end])]))).className='secondary78';
@@ -2747,11 +2774,12 @@ async function finance86(key='bills71',focus=''){
    if(!x.type){const a=ledgerStatus(x);el('p',a.text+' · '+date71(x.due)+' · Tahsilat '+cash71(x.paid,x.c)+' · Kalan '+cash71(a.open,x.c),b).style.color=a.color}
    const actions=group86(b,'actions80');
    action(actions,x.type?'Düzenle':'Tahsilat / düzenle',()=>edit(x,x.type,x.op));
-   if(x.type===0)action(actions,'Fatura taslağı indir',()=>download87(x));if(x.file)action(actions,'Resmî belgeyi indir',async()=>save85(x.fileName,await result(db.storage.from(bucket86).download(x.file))));
+   if(x.type===0)action(actions,'Fatura PDF indir',()=>download87(x));if(x.file)action(actions,'Resmî belgeyi indir',async()=>save85(x.fileName,await result(db.storage.from(bucket86).download(x.file))));
    if([1,7].includes(x.type)){
-    const next=x.type===1?7:0,created=rows.find(r=>r.source===x.id&&r.type===next);
-    if(!created)action(actions,next?'Proforma oluştur':'Faturaya aktar',()=>edit(null,next,x.op,x));
-    else el('span','→ '+created.no,actions);
+    const oldProforma=x.type===1?rows.find(r=>r.source===x.id&&r.type===7):null;
+    const created=rows.find(r=>r.type===0&&(r.source===x.id||oldProforma&&r.source===oldProforma.id));
+    if(!created&&!oldProforma)action(actions,'Fatura oluştur',()=>edit(null,0,x.op,x));
+    else el('span','→ '+(created||oldProforma).no,actions);
     if(x.rate){
      action(actions,'PDF indir',()=>download87(x));
      action(actions,'E-posta ile gönder',()=>send(x));
@@ -2769,21 +2797,18 @@ async function finance86(key='bills71',focus=''){
  }
  function send(x){
   const d=modal86('Gönderim onayı');el('p',[x.customer,x.vessel,x.no,cash71(x.amount,x.c),x.lang.toUpperCase()].join(' · '),d);
-  const a=field75(d,'Alıcı','to','email',cs.find(c=>c.id===buyer(x))?.email||''),say=feedback77(d);
+  const a=field75(d,'Alıcı','to','email',x.email||cs.find(c=>c.id===buyer(x))?.email||''),say=feedback77(d);
   action(d,'PDF indir ve incele',async()=>save85(x.no+'.pdf',await invoke(x)));
   action(d,'Gönderimi onayla',async()=>{if(!a.reportValidity()||!confirm(x.no+' · '+cash71(x.amount,x.c)+' PDF olarak '+a.value+' adresine gönderilsin mi?'))return;
    try{await invoke(x,a.value.trim());d.close();await refresh();msg('Google gönderimi kabul etti.')}catch(e){say(e.message)}})
  }
-  function personnel87(x=null,source=null,initial=7){
+  function personnel87(x=null,source=null,initial=0){
   const base=x||source||{},d=modal86('Personel hizmeti'),f=el('form',undefined,d),g=group86(f);
-  const type=fsel86(g,'Belge',[[7,'Proforma'],[0,'Fatura kaydı / taslak']],initial);
-  type.disabled=!!(source||x);
-  const cid=fsel86(g,'Müşteri',[['','Firma adını elle gir'],...cs.map(c=>[c.id,c.name])],base.clientId||company.value);
-  const name=field75(g,'Firma unvanı','customer87','text',base.customer||'');name.maxLength=95;
-  const address=field75(g,'Firma adresi','address87','text',base.address||'',false);address.maxLength=110;
-  const lang=lang85(g,base.lang||'tr');
-  cid.onchange=()=>{const buyer=cs.find(c=>c.id===cid.value);name.value=buyer?.name||'';name.readOnly=!!buyer;address.value=buyer?.address||'';lang.value=buyer?.lang85||'tr'};
-  if(!base.customer&&company.value.startsWith('manual:'))name.value=firms.get(company.value);if(!base.customer&&cid.value)cid.onchange();else name.readOnly=!!cid.value;
+  const type=fsel86(g,'Belge',initial===7?[[7,'Eski Proforma']]:[[0,'Fatura']],initial);
+  type.disabled=true;
+  const selected=cs.some(c=>c.id===company.value)?company.value:'';
+  const bill=billingFields97(f,cs,base.customer?base:company.value.startsWith('manual:')?{customer:firms.get(company.value)}:base,selected,initial===0);
+  const lang=lang85(g,base.lang||cs.find(c=>c.id===selected)?.lang85||'tr');
   const no=field75(g,'Belge no','no','text',x?.no||number87(initial));no.maxLength=42;
   const start=field75(g,'Belge tarihi','start','date',x?.start||iso(0));start.max=iso(0);
   const due=field75(g,'Vade','due','date',x?.due||iso(30));
@@ -2810,14 +2835,14 @@ async function finance86(key='bills71',focus=''){
    line.textContent=(fixed?'Sabit bedel':people.value+' kişi × '+qty.value+' × '+cash71(money86(rate.value),currency.value))+' = '+cash71(total(),currency.value)+(inv?' · Kalan '+cash71(total()-money86(paid.value),currency.value):'')
   };
   type.onchange=()=>{no.value=number87(+type.value);draw()};f.oninput=draw;f.onchange=draw;draw();
-  el('small','Resmî e-fatura kesilmez. Fatura kaydı alacaklara eklenir. Proforma, faturaya aktarılana kadar gelir sayılmaz.',f);
+  el('small','Fatura kaydı alacaklara eklenir. İndirilen PDF resmî e-fatura/e-arşiv belgesi değildir. Resmî belgenizi ayrıca ekleyebilirsiniz.',f);
   const save=el('button','Kaydet',f),download=el('button','Kaydet ve PDF indir',f),say=feedback77(d);download.type=save.type='submit';
   f.onsubmit=async e=>{
    e.preventDefault();if(save.disabled||!owner78())return;
    save.disabled=download.disabled=true;
    try{
     const inv=+type.value===0;
-    const data={scope:'staff',clientId:cid.value||null,customer:name.value.trim(),address:address.value.trim(),vessel:vessel.value.trim(),port:port.value.trim(),ref:ref.value.trim(),type:+type.value,lang:lang.value,no:no.value.trim(),start:start.value,due:due.value,begin:begin.value,end:end.value,unit:unit.value,people:+people.value,qty:unit.value==='fixed'?1:+qty.value,rate:money86(rate.value),amount:total(),c:currency.value,paid:inv?money86(paid.value):0,note:note.value.trim(),source:x?.source||source?.id,file:x?.file,fileName:x?.fileName};
+    const data={scope:'staff',...bill.read(),vessel:vessel.value.trim(),port:port.value.trim(),ref:ref.value.trim(),type:+type.value,lang:lang.value,no:no.value.trim(),start:start.value,due:due.value,begin:begin.value,end:end.value,unit:unit.value,people:+people.value,qty:unit.value==='fixed'?1:+qty.value,rate:money86(rate.value),amount:total(),c:currency.value,paid:inv?money86(paid.value):0,note:note.value.trim(),source:x?.source||source?.id,file:x?.file,fileName:x?.fileName};
     if(!data.customer||!data.no||data.due<data.start||data.begin>data.end||!Number.isSafeInteger(data.amount)||data.amount<=0||data.paid>data.amount||data.paid<0)throw Error('Firma, numara, tarihler, ücret ve tahsilatı kontrol edin.');
     if(inv&&file.files[0])await attach87(data,file.files[0]);
     const t=db.from('buya_admin71'),req=x?t.update({payload:data,revision:x.rev+1}).eq('id',x.id).eq('revision',x.rev):t.insert({category:'money',operation_id:null,payload:data});
@@ -2835,22 +2860,24 @@ async function finance86(key='bills71',focus=''){
  async function download87(x){
   try{const data=await invoke(x);
    if(!data?.size)throw Error('PDF alınamadı.');
-   save85((x.type===0?'Taslak-':'')+x.no+'.pdf',data);
+   save85(x.no+'.pdf',data);
   }catch(e){msg('Belge kaydı saklandı. PDF indirilemedi. Kayıttan tekrar deneyin. '+e.message)}
  }
  function number87(type){return (type===7?'PF-':'FT-')+iso(0).replaceAll('-','')+'-'+crypto.randomUUID().slice(0,6).toUpperCase()}
 
- function edit(x,type,id,source){
+ function edit(x,type,id,source,calculate=false){
   if((x||source)?.scope==='staff')return personnel87(x,source,type);
  
-  const quote=[1,7].includes(type),expense=type>=2&&type<=6,base=x||source||{},d=modal86(types71[type]),f=el('form',undefined,d),g=group86(f);
+  const calcInvoice=type===0&&calculate,quote=[1,7].includes(type)||calcInvoice,expense=type>=2&&type<=6,base=x||source||{},d=modal86(types71[type]),f=el('form',undefined,d),g=group86(f);
   const jobpick=fsel86(g,'Operasyon',[[ '',expense?'Şirket geneli':'Gemi seçin'],...jobs.map(o=>[o.id,label(o)])],id);jobpick.disabled=!!(x||source);jobpick.required=!expense;
   if(type!==1&&!expense&&!x&&!source){
    const option=el('option','Personel hizmeti · Gemi gerekmiyor',jobpick);option.value='staff';
    jobpick.addEventListener?.('change',()=>{if(jobpick.value==='staff'){d.close();personnel87(null,null,type)}});
    if(!jobs.length)el('p','Gemi yoksa Operasyon alanından Personel hizmeti seçebilirsiniz.',f);
   }
-  const ref=field75(g,expense?'Açıklama / fiş no':'Belge no','no','text',x?.no||(quote?(type===1?'TK-':'PF-')+iso(0).replaceAll('-','')+'-'+crypto.randomUUID().slice(0,5).toUpperCase():expense?'':number87(0)));
+  const bill=expense?null:billingFields97(f,cs,base,job(id)?.customer_id||'',type===0);
+  if(bill&&!x&&!source)jobpick.addEventListener('change',()=>{if(jobpick.value!=='staff')bill.fill(job(jobpick.value)?.customer_id||'')});
+  const ref=field75(g,expense?'Açıklama / fiş no':'Belge no','no','text',x?.no||([1,7].includes(type)?(type===1?'TK-':'PF-')+iso(0).replaceAll('-','')+'-'+crypto.randomUUID().slice(0,5).toUpperCase():expense?'':number87(0)));
   ref.maxLength=42;
   const c=fsel86(g,'Para birimi',currencies71.map(v=>[v,v]),base.c||(expense?'TRY':'USD'));
   const start=field75(g,'Belge tarihi','start','date',x?.start||iso(0));start.max=iso(0);
@@ -2863,6 +2890,8 @@ async function finance86(key='bills71',focus=''){
    const begin=field75(g,'Başlangıç · TR','begin','datetime-local','',false),end=field75(g,'Bitiş · TR','end','datetime-local','',false);
    const minutes=field75(g,'Süre (saat)','duration','number','24');minutes.step='any';minutes.min='0.01';
    const rate=field75(g,'24 saatlik ücret veya sabit bedel','rate','number',base.rate?base.rate/100:'');rate.min='0.01';
+   const calcPaid=calcInvoice?field75(g,'Toplam tahsil edilen','paid','number',0):null;if(calcPaid)calcPaid.min=0;
+   if(calcInvoice){upload=field75(g,'Resmî fatura ekle (isteğe bağlı)','document','file','',false);upload.accept='.pdf,.jpg,.jpeg,.png,.xml';el('small','Süreye göre fatura hesabı. Bu PDF resmî e-fatura/e-arşiv belgesi değildir.',f)}
    const fold=el('details',undefined,f);fold.className='fold80';fold.open=type===1;
    el('summary','İç maliyet ve fiyat önerisi · Müşteriye görünmez',fold);
    const info=el('p','',fold),fields=group86(fold),inputs={};
@@ -2905,21 +2934,22 @@ async function finance86(key='bills71',focus=''){
    begin.oninput=end.oninput=minutes.oninput=updateHours;f.oninput=update;f.onchange=update;
    read=()=>{
     const o=job(jobpick.value),p=plan();
-    if(!o||!client(o).name)throw Error('Müşterisi olan bir operasyon seçin.');
+    if(!o)throw Error('Operasyon seçin.');
     if((!!begin.value!==!!end.value)||duration()<=0||!total())throw Error('Süre ve ücreti kontrol edin.');
-    if((!p.fx||p.sgk===''||p.tax==='')&&!confirm('Eksik kur, SGK veya vergi alanları tahmine katılmaz. Belge fiyatını kontrol ettiniz mi?'))throw Error('Maliyet alanlarını kontrol edin.');if(remember.checked&&!o.port)throw Error('Liman gerekli.');
-    if(!x&&type===7&&!begin.value&&!confirm('Başlangıç ve bitiş yerine elle belirtilen '+minutes.value+' saat kullanılsın mı?'))throw Error('Süreyi kontrol edin.');
-    return {amount:total(),minutes:duration(),rule:rule.value,rate:money86(rate.value),begin:begin.value,end:end.value,lang:lang.value,plan:p,ref:o.file_no83||ref80(o),service:o.service_type,port:o.port,address:client(o).address}
+    if(!calcInvoice&&(!p.fx||p.sgk===''||p.tax==='')&&!confirm('Eksik kur, SGK veya vergi alanları tahmine katılmaz. Belge fiyatını kontrol ettiniz mi?'))throw Error('Maliyet alanlarını kontrol edin.');if(remember.checked&&!o.port)throw Error('Liman gerekli.');
+    if(!x&&(type===7||calcInvoice)&&!begin.value&&!confirm('Başlangıç ve bitiş yerine elle belirtilen '+minutes.value+' saat kullanılsın mı?'))throw Error('Süreyi kontrol edin.');
+    return {amount:total(),minutes:duration(),rule:rule.value,rate:money86(rate.value),begin:begin.value,end:end.value,lang:lang.value,plan:p,ref:o.file_no83||ref80(o),service:o.service_type,port:o.port,...bill.read(),...(calcPaid?{paid:money86(calcPaid.value)}:{})}
    };
    after=async()=>{if(remember.checked){const r=route(),p=plan(),payload={port:job(jobpick.value).port,...Object.fromEntries(['km','fuel','litre','trips','toll'].map(k=>[k,p[k]]))};await save('finance86','route',payload,r?{id:r.id,rev:r.revision}:null)}}
   }else{
    const invoiceLang=expense?null:lang85(g,base.lang||job(id)?.lang85||'tr');
-   if(invoiceLang){jobpick.onchange=()=>invoiceLang.value=job(jobpick.value)?.lang85||'tr';el('small','Fatura kaydı alacaklara eklenir. İndirilen PDF taslaktır. Resmî belgenizi ayrıca ekleyebilirsiniz.',f)}
+   const invoiceService=expense?null:field75(g,'Fatura hizmeti / açıklaması','service97','text',base.service||job(id)?.service_type||'');if(invoiceService)invoiceService.maxLength=120;
+   if(invoiceLang){jobpick.onchange=()=>{invoiceLang.value=job(jobpick.value)?.lang85||'tr';invoiceService.value=job(jobpick.value)?.service_type||''};el('small','Fatura kaydı alacaklara eklenir. İndirilen PDF resmî e-fatura/e-arşiv belgesi değildir. Resmî belgenizi ayrıca ekleyebilirsiniz.',f)}
    const category=expense?fsel86(g,'Gider türü',types71.slice(2,7).map((v,i)=>[i+2,v]),type):null;
    const amount=field75(g,'Tutar','amount','number',base.amount?base.amount/100:'');amount.min='0.01';
    const paid=expense?null:field75(g,'Toplam tahsil edilen','paid','number',(x?.paid||0)/100);if(paid)paid.min=0;
    upload=field75(g,x?.file?'Ek belgeyi değiştir':'Resmî fatura / fiş','document','file','',false);upload.accept='.pdf,.jpg,.jpeg,.png,.xml';
-   read=()=>({...(expense?{}:{lang:invoiceLang.value,port:job(jobpick.value)?.port,ref:job(jobpick.value)?.file_no83||base.ref,service:job(jobpick.value)?.service_type,address:client(job(jobpick.value)).address,...(base.rate&&base.amount===money86(amount.value)?{rate:base.rate,minutes:base.minutes,begin:base.begin,end:base.end,rule:base.rule}:{})}),type:expense?+category.value:0,amount:money86(amount.value),paid:paid?money86(paid.value):0,file:x?.file,fileName:x?.fileName})
+   read=()=>({...(expense?{}:{lang:invoiceLang.value,port:job(jobpick.value)?.port,ref:job(jobpick.value)?.file_no83||base.ref,service:invoiceService.value.trim(),...bill.read(),...(base.rate&&base.amount===money86(amount.value)?{rate:base.rate,minutes:base.minutes,begin:base.begin,end:base.end,rule:base.rule}:{})}),type:expense?+category.value:0,amount:money86(amount.value),paid:paid?money86(paid.value):0,file:x?.file,fileName:x?.fileName})
   }
   const button=el('button','Kaydet',f),say=feedback77(d);button.type='submit';
   const download=expense?null:el('button','Kaydet ve PDF indir',f);if(download)download.type='submit';
@@ -2932,7 +2962,7 @@ async function finance86(key='bills71',focus=''){
    try{
     const o=job(jobpick.value);
     const payload={type,no:ref.value.trim(),start:start.value,due:due?.value||start.value,c:c.value,paid:0,note:note.value.trim(),source:x?.source||source?.id,customer:client(o).name,vessel:o?ship(o):'',...read()};
-    if(!expense&&!o)throw Error('Gemi seçin.');if(!payload.no||payload.start>payload.due||payload.amount<=0||!Number.isSafeInteger(payload.amount)||payload.paid>payload.amount)throw Error('Tutarı, belge numarasını, tahsilatı ve vadeyi kontrol edin.');
+    if(!expense&&!o)throw Error('Gemi seçin.');if(type===0&&!payload.service)throw Error('Fatura hizmetini girin.');if(!payload.no||payload.start>payload.due||payload.amount<=0||!Number.isSafeInteger(payload.amount)||!Number.isSafeInteger(payload.paid)||payload.paid<0||payload.paid>payload.amount)throw Error('Tutarı, belge numarasını, tahsilatı ve vadeyi kontrol edin.');
     const file=upload?.files?.[0];
     if(file)await attach87(payload,file);
     const saved=await save(o?'buya_admin71':'finance86',o?'money':'general',payload,x,o?.id);
