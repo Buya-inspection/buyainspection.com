@@ -845,7 +845,7 @@ function due80(started,hold,nitrate,ton,now=Date.now()){
 }
 const ref80=o=>'BY-'+o.id.slice(0,8);
 const open80=o=>o&&!o.operation_end_time&&['pending','ongoing'].includes(o.status);
-const label80=(o,ships)=>[ships.find(v=>v.id===o.vessel_id)?.vessel_name||'Gemi',o.port,o.service_type,ref80(o),reference83(o)].filter(Boolean).join(' · ');
+const label80=(o,ships)=>[ships.find(v=>v.id===o.vessel_id)?.vessel_name||'Gemi',o.port,oneoff102(o)?'Tek seferlik · '+tallyName101(o):o.service_type,ref80(o),reference83(o)].filter(Boolean).join(' · ');
 const short80=t=>t?new Date(t).toLocaleTimeString('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'}):'—';
 function jump80(node){
  if(!node||!node.isConnected)return;
@@ -988,7 +988,7 @@ function board75(root,ops,vs,files,checks,staff,profiles,customers){
  el('h3','Açık operasyonlar · '+active.length,top);
  const refresh=el('div',undefined,top);refresh.id='refresh80';
  const shortcuts=el('div',undefined,panel);shortcuts.className='actions80';shortcuts.style.marginBottom='14px';
- if(owner78())action(shortcuts,'BuYa Finans',()=>navigate('bills71'));action(shortcuts,'Gemi arşivi',archive85);action(shortcuts,'Yeni operasyon oluştur',()=>navigate('operations'));
+ if(owner78()){action(shortcuts,'Diğer · Tek seferlik iş',()=>oneoffDialog102());action(shortcuts,'BuYa Finans',()=>navigate('bills71'));}action(shortcuts,'Gemi arşivi',archive85);action(shortcuts,'Yeni operasyon oluştur',()=>navigate('operations'));
  action(shortcuts,'Müşteri ve gemi yönetimi',()=>navigate('customers')).className='secondary78';
  const filter=el('div',undefined,panel),items=[];
  if(!active.length)el('p','Bekleyen veya devam eden operasyon yok.',panel);
@@ -996,7 +996,7 @@ function board75(root,ops,vs,files,checks,staff,profiles,customers){
   const actor=me;
   const vessel=vs.find(v=>v.id===x.vessel_id);
   const o={...x,vessel:vessel?.vessel_name||'Gemi'};
-  const company=customers.find(c=>c.id===x.customer_id)?.name;
+  const company=customers.find(c=>c.id===x.customer_id)?.name||(oneoff102(o)?tallyName101(o):null);
   const card=el('section',undefined,panel);card.className='card op80';
   const title=el('div',undefined,card);title.className='opHead80';
   const meta=el('div',undefined,title);
@@ -1010,6 +1010,7 @@ function board75(root,ops,vs,files,checks,staff,profiles,customers){
   const zone=el('div',undefined,card);zone.className='duty80';
   items.push({op:o,node:card,zone,get text(){return [label80(o,vs),company,o.cargo75].join(' ')}});
   const actions=el('div',undefined,card);actions.className='actions80';
+  if(oneoff102(o)){el('p','Tek seferlik iş · Sadece personel giriş/çıkış ve vardiya süresi',card).className='muted';action(actions,'Personel takibi',()=>adminTally101(o.id));action(actions,'Personel ata',()=>assign102(o.id)).className='secondary78';action(actions,'İşi bitir',()=>finishOneoff102(o.id,o.vessel+' · '+company)).className='secondary78';continue;}
   action(actions,'Günlük takip ve rapor',()=>view85(o.id));if(owner78()&&staffOnly101(o))action(actions,'Vardiya teyitleri',()=>adminTally101(o.id)).className='secondary78';if(owner78()&&open80(o)&&o.mode85!=='sgs')action(actions,'Operasyon girişi',()=>access88(o)).className='secondary78';if(owner78())action(actions,'Finans',()=>finance86('bills71',o.id)).className='secondary78';action(actions,pending?'Onay bekleyen dosya · '+pending:'Dosyaları incele',()=>operationDetail(o,true));
   if(o.mode85!=='sgs')chatLink79(actions,o.id);
   action(actions,'Personel ata',async()=>{
@@ -1043,7 +1044,7 @@ function board75(root,ops,vs,files,checks,staff,profiles,customers){
  const review=ops.filter(review93).sort((a,b)=>Date.parse(b.operation_end_time||b.created_at)-Date.parse(a.operation_end_time||a.created_at));
  const waiting=el('section',undefined,panel);waiting.className='board80';el('h3','Final kontrolü · Arşiv bekleyen gemiler ('+review.length+')',waiting);
  if(!review.length)el('p','Final kontrolünde gemi yok.',waiting).className='muted';
- for(const x of review){const o={...x,vessel:vs.find(v=>v.id===x.vessel_id)?.vessel_name||'Gemi'},card=el('section',undefined,waiting);card.className='card op80';el('h3',o.vessel,card);el('p',[o.port,o.service_type,state93(o),o.operation_end_time?'Bitiş '+stamp93(o.operation_end_time):'Bitiş saati yok'].filter(Boolean).join(' · '),card);const missing=checks.filter(c=>c.operation_id===o.id&&!c.is_completed).length;el('p',missing+' açık kontrol maddesi · '+(o.tons75??'—')+' MT · '+(o.pieces75??'—')+' adet',card).className='muted';const actions=el('div',undefined,card);actions.className='actions80';action(actions,'Eksikleri ve saatleri kontrol et',()=>operationDetail(o,true));reviewActions93(actions,o)}
+ for(const x of review){const o={...x,vessel:vs.find(v=>v.id===x.vessel_id)?.vessel_name||'Gemi'},card=el('section',undefined,waiting);card.className='card op80';el('h3',o.vessel,card);el('p',[o.port,o.service_type,state93(o),o.operation_end_time?'Bitiş '+stamp93(o.operation_end_time):'Bitiş saati yok'].filter(Boolean).join(' · '),card);if(oneoff102(o)){el('p',tallyName101(o)+' · Tek seferlik personel işi',card).className='muted';const a=el('div',undefined,card);a.className='actions80';action(a,'Personel takibi',()=>adminTally101(o.id));reviewActions93(a,o,{final:false});continue;}const missing=checks.filter(c=>c.operation_id===o.id&&!c.is_completed).length;el('p',missing+' açık kontrol maddesi · '+(o.tons75??'—')+' MT · '+(o.pieces75??'—')+' adet',card).className='muted';const actions=el('div',undefined,card);actions.className='actions80';action(actions,'Eksikleri ve saatleri kontrol et',()=>operationDetail(o,true));reviewActions93(actions,o)}
  action(panel,'Tüm verileri yenile',()=>navigate('home')).className='link';
 }
 async function shifts80(root,forStaff){
@@ -1490,7 +1491,7 @@ async function assignmentPage82(){
  msg('Yükleniyor…');
  try{
   const [jobs,ships,staff,profiles,links,plans,shifts]=await Promise.all([
-   all68('operations','id,vessel_id,port,service_type,status,operation_end_time,file_no83,report_no83'),all68('vessels','id,vessel_name'),
+   all68('operations','id,customer_id,vessel_id,port,service_type,mode85,tally_company101,status,operation_end_time,file_no83,report_no83'),all68('vessels','id,vessel_name'),
    all68('staff','id,profile_id,is_active,position'),all68('profiles','id,full_name,role'),
    all68('assignments'),all68('shift_plans82'),all68('shifts','id,plan82,start_time,end_time,status')
   ]);
@@ -1829,13 +1830,13 @@ function jobs83(rows,refs){
  const sort=(a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at);
  function list(parent,data){
   for(const o of data.sort(sort)){
-   const ship=refs.vessels.find(x=>x.id===o.vessel_id),company=refs.customers.find(x=>x.id===o.customer_id)?.name;
+   const ship=refs.vessels.find(x=>x.id===o.vessel_id),company=refs.customers.find(x=>x.id===o.customer_id)?.name||(oneoff102(o)?tallyName101(o):null);
    o.vessel=ship?.vessel_name||'Gemi';
    const card=el('section',undefined,parent);card.className='card record83';
    const head=el('div',undefined,card);head.className='line80';
    el('h3',o.vessel,head);
    el('span',state93(o),head).className=open80(o)?'ok80':'muted';
-   el('p',[company,o.port,o.service_type,o.start_date?.slice(0,10),ref80(o)].filter(Boolean).join(' · '),card);phaseBadge95(card,o);
+   el('p',[company,o.port,oneoff102(o)?'Tek seferlik personel işi':o.service_type,o.start_date?.slice(0,10),ref80(o)].filter(Boolean).join(' · '),card);if(oneoff102(o)){const a=el('div',undefined,card);a.className='actions80';action(a,'Personel takibi',()=>adminTally101(o.id));if(open80(o)){action(a,'Personel ata',()=>assign102(o.id)).className='secondary78';action(a,'İşi bitir',()=>finishOneoff102(o.id,o.vessel+' · '+company)).className='secondary78'}reviewActions93(a,o,{final:false});entries.push({node:card,get text(){return [label80(o,refs.vessels),company,ship?.imo_number].join(' ')}});continue;}phaseBadge95(card,o);
    editor83(card,o);
    if(open80(o))tracking76(card,o,true);
    const actions=el('div',undefined,card);actions.className='actions80';
@@ -1872,10 +1873,10 @@ function plan85(f,cs){
  for(const [k,t] of [['','Firma seç'],['buya','BuYa · Görevleri seç'],['sgs','SGS · Sadece personel vardiyası'],['other','Diğer · Firma adını yaz']])el('option',t,m).value=k;
  const otherLabel=el('label','Diğer tally firmasının adı',g),other=el('input',undefined,otherLabel);
  other.type='text';other.maxLength=120;other.placeholder='Firma adını yazın';
- const hint=el('p','SGS ve Diğer modunda yalnız personel giriş/çıkış ve vardiya süreleri tutulur. Müşteri yetkisi üstte seçtiğiniz kayıtlı firmaya göre verilir.',g);hint.className='muted';
+ const hint=el('p','SGS ve Diğer modunda yalnız personel giriş/çıkış ve vardiya süreleri tutulur. Müşteri yetkisi üstte seçtiğiniz kayıtlı firmaya göre verilir.',g);const quick=action(g,'Müşteri hesabı açmadan tek seferlik iş oluştur',()=>oneoffDialog102({company:other.value,vessel_id:f.elements.vessel_id?.value,port:f.elements.port?.value}));quick.className='secondary78';hint.className='muted';
  const options=el('div',undefined,g);options.className='choices81';
  const boxes=Object.entries({hold:'2 saatlik ambar',status:'2 saatlik durum',tons:'4 saatlik tonaj',cargo:'Her vardiya yük fotoğrafları',nitrate:'Gümüş nitrat',manifest:'Manifesto',sheet:'Tally çizelgesi',count:'Miktar kaydı',difference:'Farklar',final:'Son özet',free:'Serbest fotoğraf'}).map(([k,t])=>[k,choice81(options,t)]);
- const refresh=()=>{g.hidden=s.value!=='Tally';m.required=!g.hidden;options.hidden=m.value!=='buya';otherLabel.hidden=g.hidden||m.value!=='other';other.required=!otherLabel.hidden;hint.hidden=g.hidden||!['sgs','other'].includes(m.value);if(f.hint85)f.hint85.hidden=!g.hidden;f.picker81.box.hidden=!g.hidden&&m.value!=='buya';};
+ const refresh=()=>{g.hidden=s.value!=='Tally';m.required=!g.hidden;options.hidden=m.value!=='buya';otherLabel.hidden=g.hidden||m.value!=='other';other.required=!otherLabel.hidden;hint.hidden=g.hidden||!['sgs','other'].includes(m.value);quick.hidden=g.hidden||m.value!=='other'||!owner78();if(f.hint85)f.hint85.hidden=!g.hidden;f.picker81.box.hidden=!g.hidden&&m.value!=='buya';};
  m.onchange=refresh;s.onchange=()=>{f.picker81.service(s.value);refresh()};s.onchange();
  return {read:()=>{
   if(g.hidden)return {lang85:l.value};
@@ -2098,7 +2099,7 @@ const state93=o=>o.archive_at93?'Arşivde':open80(o)?(o.status==='ongoing'?'Deva
 const stamp93=v=>v?new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}):'Kayıt yok';
 function reviewActions93(host,o,{final=true}={}){
  if(!owner78())return;
- if(final)action(host,'Final raporu çıkar',()=>reportPicker94(o.id));
+ if(final&&!oneoff102(o))action(host,'Final raporu çıkar',()=>reportPicker94(o.id));
  if(o.cargo75==='Rulo sac / Steel coils')action(host,'Remarks list indir',()=>remarksReport95(o)).className='secondary78';
  async function change(kind){
   if(kind==='archive'){
@@ -2603,7 +2604,7 @@ async function archive85(){
     const v=vs.find(v=>v.id===o.vessel_id)?.vessel_name||'Gemi';
     if(!groups.has(o.vessel_id)){const box=el('section',undefined,host);box.className='picker81';el('h3',v,box);groups.set(o.vessel_id,box)}
     const box=groups.get(o.vessel_id);
-    action(box,[tr75(o.created_at),o.port,o.service_type,state93(o),reference83(o)||ref80(o)].join(' · '),()=>view85(o.id))
+    action(box,[tr75(o.created_at),o.port,oneoff102(o)?'Tek seferlik · '+tallyName101(o):o.service_type,state93(o),reference83(o)||ref80(o)].join(' · '),()=>oneoff102(o)?adminTally101(o.id):view85(o.id))
    }
    if(!groups.size)el('p','Kayıt yok.',host)
   }
@@ -2639,7 +2640,7 @@ async function view85(id){
  const [o,files,events,logs,shifts,photos,staff,profiles]=await Promise.all([result(db.from('operations').select('*').eq('id',id).single()),...['operation_files','activity85','log75','shifts','shift_photos77'].map(t=>byOp85(t,id)),all68('staff','id,profile_id'),all68('profiles','id,full_name')]);
  const who=s=>profiles.find(p=>p.id===staff.find(x=>x.id===s)?.profile_id)?.full_name||'—';
  o.vessel=(await result(db.from('vessels').select('vessel_name').eq('id',o.vessel_id).single())).vessel_name;
- if(token!==generation)return;
+ if(token!==generation)return;if(owner78()&&oneoff102(o))return adminTally101(o.id);
  el('h2',[o.vessel,o.port,o.service_type,reference83(o)||ref80(o)].join(' · '),root);
  action(root,'Kontrol listesi ve saatler',()=>operationDetail(o,true));if(owner78()&&staffOnly101(o))action(root,'Müşteri vardiya teyitleri',()=>adminTally101(o.id)).className='secondary78';reviewActions93(root,o);if(owner78()&&open80(o)&&o.mode85!=='sgs')action(root,'Operasyon girişi',()=>access88(o)).className='secondary78';
  if(open80(o)&&owner78()&&o.mode85!=='sgs')await mail85(root,o).catch(e=>el('p',e.message,root));
@@ -3183,7 +3184,7 @@ const names={customer_id:'Müşteri',vessel_id:'Gemi',profile_id:'Personel',staf
 function el(tag,text,parent){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(parent)parent.append(x);return x;}
 async function query(table,cols='*'){const r=await db.from(table).select(cols).limit(500);if(r.error)throw r.error;if(table==='checklist_templates')return r.data.map(t=>({...t,item_name:labels74[t.item_name]||t.item_name}));return r.data;}
 function labelFor(t,r){return t==='customers'?r.name:t==='vessels'?shipName(r):t==='profiles'?r.full_name:t==='staff'?(r.position||'Personel')+' · '+r.profile_id:t==='operations'?[r.port,r.service_type,r.id.slice(0,8)].join(' · '):r.id;}
-async function show(key){const token=++generation;$('#message').textContent='Yükleniyor…';$('#content').replaceChildren();for(const b of $('#nav').children)b.classList.toggle('active',b.dataset.key===key);$('#title').textContent=configs[key]?.title||'Genel Bakış';try{if(key==='home'){const results=await Promise.all(['operations','staff','customers','vessels'].map(async t=>{const r=await db.from(t).select('id',{count:'exact',head:true});if(r.error)throw r.error;return r.count;}));if(token!==generation)return;const grid=el('div',undefined,$('#content'));grid.className='cards';['Operasyonlar','Personel','Müşteriler','Gemiler'].forEach((n,i)=>{const c=el('div',undefined,grid);c.className='card';el('div',n,c);el('div',String(results[i]),c).className='number';});}else{const cfg=configs[key];const refs={};const types=new Set(cfg.fields.map(f=>f[2]).filter(t=>configs[t]));if(key==='staff'||key==='assignments')types.add('profiles');if(key==='assignments')types.add('vessels');if(key==='operations'){types.add('customers');types.add('vessels');}await Promise.all([...types].map(async t=>{refs[t]=await all68(t,t==='profiles'?'id,full_name,role':'*');}));if(key==='operations')refs.openShifts=await result(db.from('shifts').select('operation_id').eq('status','active').is('end_time',null));const rows=key==='operations'?await all68(key):await query(key);if(token!==generation)return;const display=(t,r)=>t==='operations'?label80(r,refs.vessels||[]):t==='staff'?(refs.profiles?.find(p=>p.id===r.profile_id)?.full_name||r.profile_id)+' · '+(r.position||''):labelFor(t,r);if(key==='operations')el('h3','Yeni operasyon oluştur',$('#content'));if(cfg.fields.length){const form=el('form',undefined,$('#content'));for(const [name,label,type='text',required=false] of cfg.fields){const l=el('label',label,form);let input;if(type==='services'||type==='employment'||refs[type]){input=el('select',undefined,l);el('option','Seçiniz',input).value='';for(const r of type==='services'?services:type==='employment'?['daily','monthly']:refs[type]){if(type==='operations'&&!open80(r))continue;if(type==='vessels'&&r.archived74)continue;if(type==='staff'&&r.is_active===false)continue;if(type==='profiles'&&r.role!=='staff')continue;const opt=el('option',['services','employment'].includes(type)?r:display(type,r),input);opt.value=['services','employment'].includes(type)?r:r.id;}}else{input=el('input',undefined,l);input.type=type;if(type==='number')input.step='0.01';}input.name=name;input.required=required;}if(key==='operations'){
+async function show(key){const token=++generation;$('#message').textContent='Yükleniyor…';$('#content').replaceChildren();for(const b of $('#nav').children)b.classList.toggle('active',b.dataset.key===key);$('#title').textContent=configs[key]?.title||'Genel Bakış';try{if(key==='home'){const results=await Promise.all(['operations','staff','customers','vessels'].map(async t=>{const r=await db.from(t).select('id',{count:'exact',head:true});if(r.error)throw r.error;return r.count;}));if(token!==generation)return;const grid=el('div',undefined,$('#content'));grid.className='cards';['Operasyonlar','Personel','Müşteriler','Gemiler'].forEach((n,i)=>{const c=el('div',undefined,grid);c.className='card';el('div',n,c);el('div',String(results[i]),c).className='number';});}else{const cfg=configs[key];const refs={};const types=new Set(cfg.fields.map(f=>f[2]).filter(t=>configs[t]));if(key==='staff'||key==='assignments')types.add('profiles');if(key==='assignments')types.add('vessels');if(key==='operations'){types.add('customers');types.add('vessels');}await Promise.all([...types].map(async t=>{refs[t]=await all68(t,t==='profiles'?'id,full_name,role':'*');}));if(key==='operations')refs.openShifts=await result(db.from('shifts').select('operation_id').eq('status','active').is('end_time',null));const rows=key==='operations'?await all68(key):await query(key);if(token!==generation)return;const display=(t,r)=>t==='operations'?label80(r,refs.vessels||[]):t==='staff'?(refs.profiles?.find(p=>p.id===r.profile_id)?.full_name||r.profile_id)+' · '+(r.position||''):labelFor(t,r);if(key==='operations'){el('h3','Yeni operasyon oluştur',$('#content'));if(owner78())action($('#content'),'Diğer · Tek seferlik personel işi oluştur',()=>oneoffDialog102());}if(cfg.fields.length){const form=el('form',undefined,$('#content'));for(const [name,label,type='text',required=false] of cfg.fields){const l=el('label',label,form);let input;if(type==='services'||type==='employment'||refs[type]){input=el('select',undefined,l);el('option','Seçiniz',input).value='';for(const r of type==='services'?services:type==='employment'?['daily','monthly']:refs[type]){if(type==='operations'&&!open80(r))continue;if(type==='vessels'&&r.archived74)continue;if(type==='staff'&&r.is_active===false)continue;if(type==='profiles'&&r.role!=='staff')continue;const opt=el('option',['services','employment'].includes(type)?r:display(type,r),input);opt.value=['services','employment'].includes(type)?r:r.id;}}else{input=el('input',undefined,l);input.type=type;if(type==='number')input.step='0.01';}input.name=name;input.required=required;}if(key==='operations'){
  if(owner78())form.refs83=fields83(form);
  plan75(form);
  form.picker81=picker81(form);
@@ -3311,6 +3312,55 @@ async function finalClientReport100(id){
 
 const tallyName101=o=>o?.tally_company101||o?.tally_company||'SGS';
 const staffOnly101=o=>o?.mode85==='sgs'&&o?.service_type==='Tally';
+
+function oneoff102(o){return o?.mode85==='sgs'&&o?.service_type==='Tally'&&o?.customer_id===null}
+function clean102(value,label){const v=String(value||'').trim();if(!v||v.length>120||Array.from(v).some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127))throw Error(label+' 1–120 karakter arasında olmalı.');return v}
+async function assign102(id){
+ const actor=me;await navigate('assignments');
+ const select=$('#content')?.querySelector('select[name=operation_id]');if(!select||actor!==me)return;
+ select.value=id;select.onchange?.();if(!select.value)return msg('İş listede bulunamadı. Görevlendirmeleri yenileyin.');
+ const person=$('#content').querySelector('select[name=staff_id]');person?.focus();person?.scrollIntoView?.({block:'center'});
+}
+async function finishOneoff102(id,label){
+ if(!owner78())throw Error('Yalnız şirket sahibi.');
+ if(!confirm(label+' · İş tamamlandı mı? Vardiya geçmişi korunacak.'))return;
+ await result(db.rpc('buya_close_oneoff102',{p_operation_id:id}));await navigate('home');msg('İş tamamlandı. Personel geçmişi ve arşivleme sizde.');
+}
+async function oneoffDialog102(initial={}){
+ if(!owner78())throw Error('Yalnız şirket sahibi.');
+ const actor=me;
+ const ships=await all68('vessels','id,vessel_name,imo_number,archived74');
+ if(me!==actor||!owner78())return;
+ const d=el('dialog',undefined,document.body);d.className='fin86';d.onclose=()=>d.remove();
+ const bar=group86(d,'line80');el('h2','Diğer · Tek seferlik personel işi',bar);action(bar,'Kapat',()=>d.close()).className='secondary78';
+ el('p','Firma, gerçek gemi ve limanı gir. Müşteri hesabı, yük takibi, test veya survey raporu açılmaz. Sadece vardiya, giriş/çıkış fotoğrafı ve süre takibi.',d).className='muted';
+ const f=el('form',undefined,d);
+ const c=field75(f,'Firma adı (elle)','company','text',initial.company||'');c.maxLength=120;
+ const v=field75(f,'Gemi','vessel_id','select');v.options[0].textContent='Gerçek gemiyi seçin';el('option','+ Yeni gemi kaydet',v).value='new';
+ for(const sh of ships.filter(x=>!x.archived74).sort((a,b)=>a.vessel_name.localeCompare(b.vessel_name,'tr')))el('option',shipName(sh),v).value=sh.id;
+ const extra=el('div',undefined,f);extra.className='fields83';
+ const vn=field75(extra,'Yeni geminin adı','vessel_name','text');vn.maxLength=120;
+ const imo=field75(extra,'IMO (varsa)','imo','text','',false);imo.pattern='[0-9]{7}';imo.inputMode='numeric';imo.maxLength=7;
+ const port=field75(f,'Liman / iş yeri','port','text',initial.port||'');port.maxLength=120;
+ const say=feedback77(f),requestId=crypto.randomUUID();
+ const save=el('button','İşi oluştur ve personel ata',f);save.type='submit';
+ v.onchange=()=>{const isNew=v.value==='new';extra.hidden=!isNew;vn.required=isNew;vn.disabled=!isNew;imo.disabled=!isNew};if(initial.vessel_id)v.value=initial.vessel_id;v.onchange();
+ f.onsubmit=async e=>{
+  e.preventDefault();if(save.disabled||me!==actor||!d.isConnected)return;
+  save.disabled=true;try{
+   const company=clean102(c.value,'Firma adı');if(company.toLocaleLowerCase('tr-TR')==='sgs')throw Error('SGS için normal SGS seçimini kullan.');
+   const loc=clean102(port.value,'Liman / iş yeri');if(!v.value)throw Error('Gerçek gemiyi seç.');
+   const isNew=v.value==='new',vesselName=isNew?clean102(vn.value,'Gemi adı'):null,imoNumber=isNew?imo.value.trim()||null:null;
+   if(imoNumber&&!/^[0-9]{7}$/.test(imoNumber))throw Error('IMO 7 haneli olmalı.');
+   const id=await result(db.rpc('buya_oneoff_tally102',{p_request_id:requestId,p_company:company,p_port:loc,p_vessel_id:isNew?null:v.value,p_vessel_name:vesselName,p_imo:imoNumber}));
+   if(!id)throw Error('İş oluşturulamadı.');
+   if(me!==actor||!d.isConnected)return;
+   d.close();try{await assign102(id);msg('Tek seferlik iş oluşturuldu. Personeli seçip vardiyayı gönder.')}catch(err){msg('İş oluşturuldu. Görevlendirmelerden personel ata: '+err.message)}
+  }catch(err){if(d.isConnected)say(err.message)}finally{if(d.isConnected)save.disabled=false}
+ };
+ d.showModal();c.focus();
+}
+
 function tallyDuration101(seconds,tr=true){
  if(seconds==null||!Number.isFinite(Number(seconds))||Number(seconds)<0)return '—';
  const m=Math.floor(Number(seconds)/60),sec=Math.floor(Number(seconds))%60;
@@ -3322,8 +3372,8 @@ function tallyDate101(value,tr){
  return value?new Date(value).toLocaleString(tr?'tr-TR':'en-GB',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+' TR':'—';
 }
 function tallyCsv101(o,tr){
- const cols=tr?['Gemi','Firma','Ref','Personel','Giriş (TR)','Çıkış (TR)','Süre','Teyit','Teyit zamanı','Not']:['Vessel','Company','Reference','Personnel','Entry (TR)','Exit (TR)','Duration','Review','Reviewed at','Note'];
- const rows=(o.shifts||[]).map(h=>[o.vessel,o.tally_company,o.report_no83||o.file_no83,h.person,tallyDate101(h.start_time,tr),tallyDate101(h.end_time,tr),tallyDuration101(h.duration_seconds,tr),tallyClosed101(h)?tallyReviewLabel101(h,tr):tr?'Açık / tamamlanmadı':'Open / incomplete',tallyDate101(h.reviewed_at,tr),h.note||'']);
+ const cols=o.is_oneoff?['Gemi','Firma','Ref','Personel','Giriş (TR)','Çıkış (TR)','Süre','Durum']:tr?['Gemi','Firma','Ref','Personel','Giriş (TR)','Çıkış (TR)','Süre','Teyit','Teyit zamanı','Not']:['Vessel','Company','Reference','Personnel','Entry (TR)','Exit (TR)','Duration','Review','Reviewed at','Note'];
+ const rows=(o.shifts||[]).map(h=>[o.vessel,o.tally_company,o.report_no83||o.file_no83,h.person,tallyDate101(h.start_time,tr),tallyDate101(h.end_time,tr),tallyDuration101(h.duration_seconds,tr),tallyClosed101(h)?(o.is_oneoff?'Tamamlandı':tallyReviewLabel101(h,tr)):tr?'Açık / tamamlanmadı':'Open / incomplete',...(o.is_oneoff?[]:[tallyDate101(h.reviewed_at,tr),h.note||''])]);
  const esc=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
  const csv='\ufeff'+[cols,...rows].map(x=>x.map(esc).join(';')).join('\r\n');
  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=el('a');
@@ -3331,7 +3381,7 @@ function tallyCsv101(o,tr){
 }
 async function tallyPanel101(root,initial,customer=true,opId=null){
  const actor=me,section=el('section',undefined,root);section.className='fin86';
- const controls=group86(section,'line80');el('h2',customer&&initial[0]?.lang85!=='tr'?'Tally personnel · attendance confirmation':'Tally personel · vardiya teyitleri',controls);
+ const controls=group86(section,'line80');el('h2',!customer&&initial[0]?.is_oneoff?'Tek seferlik iş · Personel takibi':customer&&initial[0]?.lang85!=='tr'?'Tally personnel · attendance confirmation':'Tally personel · vardiya teyitleri',controls);
  const body=el('div',undefined,section);let rows=initial||[], busy=false;
  const load=async()=>{if(busy||actor!==me||!section.isConnected)return;busy=true;try{rows=await result(db.rpc('buya_tally_times101',{p_operation_id:opId}));if(actor===me&&section.isConnected)draw()}finally{busy=false}};
  action(controls,customer&&initial[0]?.lang85!=='tr'?'Refresh':'Yenile',load).className='secondary78';
@@ -3343,22 +3393,22 @@ async function tallyPanel101(root,initial,customer=true,opId=null){
    el('h3',(o.vessel||'Gemi')+' · '+tallyName101(o),head);
    const status={pending:t('Bekliyor','Pending'),ongoing:t('Devam ediyor','Ongoing'),completed:t('Tamamlandı','Completed'),cancelled:t('İptal edildi','Cancelled')}[o.status]||o.status;el('strong',status,head);
    el('p',[o.port,o.imo?'IMO '+o.imo:null,o.report_no83||o.file_no83,o.customer_name].filter(Boolean).join(' · '),card);
-   el('p',t('Sadece personel vardiyaları. Ücret, şirket içi evrak ve survey verileri gösterilmez.','Personnel attendance only. Internal rates, documents and survey data are not shared.'),card).className='muted';
+   el('p',o.is_oneoff?'Dahili takip · Müşteri hesabı ve survey raporu yok.':t('Sadece personel vardiyaları. Ücret, şirket içi evrak ve survey verileri gösterilmez.','Personnel attendance only. Internal rates, documents and survey data are not shared.'),card).className='muted';
    const hs=o.shifts||[],closed=hs.filter(tallyClosed101),confirmed=closed.filter(h=>h.review==='confirmed'),unconfirmed=closed.filter(h=>h.review!=='confirmed');
    const sum=list=>list.reduce((n,h)=>n+Number(h.duration_seconds||0),0);
-   el('p',t('Tamamlanan vardiya','Closed shifts')+' '+closed.length+' · '+t('Fiili toplam','Actual total')+' '+tallyDuration101(sum(closed),tr)+' · '+t('Teyitli','Confirmed')+' '+confirmed.length+' / '+tallyDuration101(sum(confirmed),tr)+' · '+t('Bekleyen / itiraz','Pending / disputed')+' '+unconfirmed.length,card).className='summary84';
+   el('p',t('Tamamlanan vardiya','Closed shifts')+' '+closed.length+' · '+t('Fiili toplam','Actual total')+' '+tallyDuration101(sum(closed),tr)+(o.is_oneoff?'':' · '+t('Teyitli','Confirmed')+' '+confirmed.length+' / '+tallyDuration101(sum(confirmed),tr)+' · '+t('Bekleyen / itiraz','Pending / disputed')+' '+unconfirmed.length),card).className='summary84';
    const bar=group86(card,'actions80');action(bar,t('Vardiya listesini indir (CSV)','Download attendance list (CSV)'),()=>tallyCsv101(o,tr)).className='secondary78';
    if(!hs.length)el('p',t('Henüz fiili vardiya başlamadı.','No actual shift has started yet.'),card);
    for(const h of hs){
     const row=group86(card,'pair81'),title=group86(row,'line80');el('b',h.person||'—',title);
     const ended=tallyClosed101(h);
-    const badge=el('strong',ended?tallyReviewLabel101(h,tr):h.end_time?t('Kapanış kontrolü','Check closure'):t('Vardiya açık','Shift open'),title);badge.className=h.review==='confirmed'&&ended?'ok80':ended?'wait80':'ok80';
+    const badge=el('strong',ended?(o.is_oneoff?'Tamamlandı':tallyReviewLabel101(h,tr)):h.end_time?t('Kapanış kontrolü','Check closure'):t('Vardiya açık','Shift open'),title);badge.className=(o.is_oneoff||h.review==='confirmed')&&ended?'ok80':ended?'wait80':'ok80';
     if(h.plan_start&&h.plan_end)el('p',t('Plan','Planned')+' · '+tallyDate101(h.plan_start,tr)+' / '+tallyDate101(h.plan_end,tr),row).className='muted';
     el('p',t('Fiili giriş','Actual entry')+' · '+tallyDate101(h.start_time,tr),row);el('p',t('Fiili çıkış','Actual exit')+' · '+tallyDate101(h.end_time,tr),row);
     if(ended)el('p',t('Fiili süre','Actual duration')+' · '+tallyDuration101(h.duration_seconds,tr),row);
     if(h.reviewed_at)el('p',t('Son teyit/itiraz zamanı','Last review time')+' · '+tallyDate101(h.reviewed_at,tr)+(h.note?' · '+h.note:''),row);
     if(h.review==='changed')el('p',t('Önceki teyitteki saatler','Previously reviewed times')+' · '+tallyDate101(h.previous_start,tr)+' / '+tallyDate101(h.previous_end,tr),row).className='muted';
-    if(customer&&ended){
+    if(customer&&ended&&!o.is_oneoff){
      const tools=group86(row,'actions80');
      if(h.review!=='confirmed')action(tools,t('Bu vardiyayı teyit et','Confirm this shift'),async()=>{
       if(!confirm(t('Bu personelin gösterilen fiili giriş, çıkış ve süresini teyit ediyor musunuz?','Confirm this person’s displayed actual entry, exit and duration?')))return;
@@ -3379,8 +3429,8 @@ async function tallyPanel101(root,initial,customer=true,opId=null){
 async function adminTally101(id){
  if(!owner78())throw Error('Yalnız yönetici');
  ++generation;const root=el('div');$('#content').replaceChildren(root);$('#title').textContent='Tally vardiya teyitleri';
- action(root,'Geri',()=>view85(id)).className='secondary78';
- const rows=await result(db.rpc('buya_tally_times101',{p_operation_id:id}));if(root.isConnected)await tallyPanel101(root,rows,false,id);
+ const rows=await result(db.rpc('buya_tally_times101',{p_operation_id:id}));if(!root.isConnected)return;const job=rows[0];
+ action(root,'Geri',()=>job?.is_oneoff?navigate('home'):view85(id)).className='secondary78';if(job?.is_oneoff){$('#title').textContent='Tek seferlik iş';if(['pending','ongoing'].includes(job.status)){action(root,'Personel ata',()=>assign102(id));action(root,'İşi bitir',()=>finishOneoff102(id,job.vessel+' · '+job.tally_company)).className='secondary78'}}await tallyPanel101(root,rows,false,id);
 }
 
 function customerHistory99(root,history,tr,files=[]){
@@ -3695,7 +3745,7 @@ const open=punches.filter(h=>h.staff_id===mine.id&&h.status==='active'&&!h.end_t
 const byPlan=new Map(punches.filter(h=>h.plan82).map(h=>[h.plan82,h]));
 const forJob=r=>plans.filter(p=>p.assignment_id===r.id&&p.staff_id===mine.id).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
 const upcoming=r=>forJob(r).some(p=>future82(p,byPlan.get(p.id)));
-const ops=rows.length?await result(db.from('operations').select('id,vessel_id,port,service_type,cargo75,target75,tons75,pieces75,status,updated75,'+timeCols81).in('id',rows.map(r=>r.operation_id))):[];
+const ops=rows.length?await result(db.from('operations').select('id,customer_id,vessel_id,port,service_type,cargo75,target75,tons75,pieces75,status,updated75,'+timeCols81).in('id',rows.map(r=>r.operation_id))):[];
 const vs=ops.filter(x=>x.vessel_id).map(x=>x.vessel_id);
 const vessels=vs.length?await result(db.from('vessels').select('id,vessel_name').in('id',vs)):[];
 const current=open[0];
@@ -3717,7 +3767,7 @@ for(const r of rows){
  const closed=['cancelled','completed'].includes(op?.status);
  el('p',[op?.port,op?.service_type,op?.cargo75,op?ref80(op):'',reference83(op),shift?'Giriş · '+tr75(shift.start_time):'',closed?'Operasyon kapalı':''].filter(Boolean).join(' · '),card).className='muted';
  const sgs=op?.mode85==='sgs';
- if(sgs)el('p',tallyName101(op)+' Tally · Sadece personel giriş ve çıkış',card);else if(op)phaseBadge95(card,op);
+ if(sgs)el('p',tallyName101(op)+(oneoff102(op)?' · Tek seferlik iş':' Tally')+' · Sadece personel giriş ve çıkış',card);else if(op)phaseBadge95(card,op);
  if(op&&!closed&&want85(op,'tons')){
   const info=el('p','',card);info.className='summary84';
   op.render84=()=>{info.textContent=[op.updated75?'Gemi toplamı · '+tons77(op.tons75)+' · '+tr75(op.updated75):'Henüz tonaj girilmedi',op.target75?'Hedef · '+tons77(op.target75):'',!shift&&r.scheduled82?'Tonaj girişi vardiya fotoğrafından sonra açılır.':''].filter(Boolean).join(' · ')};
