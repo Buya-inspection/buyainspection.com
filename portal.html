@@ -372,6 +372,10 @@ function tracking76(root,o,compact=false,en=false){
 }
 
 const cargoList75={
+"Çelik ürünleri / Steel products":["Yük cinsi, etiket ve paket numaraları (bar, lama, coil, levha vb.)","Yüzey, kenar, pas, çizik ve ambalaj durumu","İstif, takozlar, bağlar ve yük ayrımı"],
+"Çelik lama / Steel flat bars":["Lama etiketleri, ölçüler ve demet numaraları","Yüzey, uçlar, pas ve çemberler","Takozlar ve istif"],
+"Çelik çubuk / Steel round bars":["Çubuk etiketleri ve demet numaraları","Uçlar, yüzey, pas ve çemberler","İstif ve takozlar"],
+"Çelik kütük / Steel billets":["Kütük işaretleri ve döküm numaraları","Yüzey ve uç durumu","İstif, ara takozlar ve destekler"],
 "Rulo sac / Steel coils":["Rulo etiketleri ve bobin numaraları","Dış ambalaj, çemberler ve kenarlar","Rulo yatakları, takozlar ve bağlar"],
 "Sac levha":["Paket ve döküm numaraları","Levha kenarları ve yüzey durumu","Ara takozlar ve istif"],
 "İnşaat demiri / Filmaşin":["Demet etiketleri ve çaplar","Bağ telleri ve pas durumu","Demet uçları ve istif"],
@@ -395,7 +399,7 @@ function field75(f,label,name,type='text',value='',required=true){
 function plan75(f,o={}){
  const cargo=field75(f,'Yük türü','cargo75','select','',false);
  for(const k of Object.keys(cargoList75))el('option',k,cargo).value=k;
- cargo.options[0].textContent='Yük takibi yok';cargo.value=o.cargo75||'';cargo.disabled=!!o.cargo75;
+ cargo.options[0].textContent='Yük takibi yok';cargo.value=o.cargo75||'';cargo.disabled=!!o.cargo75&&!owner78();
  const target=field75(f,'Hedef yük (ton)','target75','number',o.target75,false);target.min='0.001';
  f.hint85=el('p','Açık vardiyada 2 saatte bir ambar fotoğrafı ve durum, bir kez gümüş nitrat ve tonaj takibi · '+periods77+' (TR)',f);
  const note=el('p','',f);cargo.onchange=()=>{target.disabled=!cargo.value;target.required=!!cargo.value;note.textContent=cargo.value?'Fotoğraflar • '+cargoList75[cargo.value].join(' • ')+' · Evrak • Yük listesi / manifestosu.':'Hedef girmeden de vardiyada tonaj kaydedilebilir.'};cargo.onchange()
@@ -755,7 +759,7 @@ async function duty77(host,op,shift){
  const count=el('span','',title);
  const quick=el('div',undefined,zone);quick.className='fast80';
  let photos=[],log=[],clock85;const want=k=>want85(op,k);
- const hold=section77(zone,'Ambar görünümü','2 saatte bir · Ambar numarası ve fotoğraf');
+ const hold=section77(zone,'Ambar görünümü',op.service_type==='Pre-Loading'?'Son fotoğraftan 2 saat sonra · Ambar numarası ve fotoğraf':'2 saatte bir · Ambar numarası ve fotoğraf');
  const nit=section77(zone,'Gümüş nitrat','Vardiyada bir kez · Yükten fotoğraf ve sonuç');
  const recorded=el('p','',nit.d);recorded.className='result77';
  const ton=tonnage77(zone,op,shift,log,render);
@@ -766,7 +770,7 @@ async function duty77(host,op,shift){
  function timing(){
   const test=photos.find(x=>x.kind==='nitrate');
   const latest=(rows,field)=>rows.reduce((a,x)=>!a||Date.parse(x[field])>Date.parse(a)?x[field]:a,null);
-  const tasks=due80(shift.start_time,latest(photos.filter(x=>x.kind==='hold'),'created_at'),test?.created_at,latest(log,'at_time'));
+  const tasks=due80(shift.start_time,latest(photos.filter(x=>x.kind==='hold'),'created_at'),test?.created_at,latest(log,'at_time'),Date.now(),op.service_type==='Pre-Loading');
   hold.mark(tasks[0].label,tasks[0].done);
   nit.mark(test?'Kaydedildi · '+testLabels77[test.test_result]:'Bekliyor',!!test);
   ton.mark(tasks[2].label,tasks[2].done);
@@ -813,9 +817,12 @@ async function duty77(host,op,shift){
    const at=Date.parse(n.created_at);
    if(at<Date.parse(shift.start_time))return false;
    if(n.title==='Vardiya · Gümüş nitrat')return !photos.some(x=>x.kind==='nitrate');
-   const h=slot77(Date.now(),2);
+   const now=Date.now(),h=slot77(now,2),last=photos.filter(x=>x.kind==='hold').reduce((a,p)=>Math.max(a,stamp(p)||0),0);
+   if(n.title==='Vardiya · Ambar fotoğrafı')return op.service_type==='Pre-Loading'&&(!last||now-last>=7200000);
    if(at<h.start)return false;
-   return !photos.some(x=>x.kind==='hold'&&stamp(x)>=h.start)||(n.message.includes('tonaj')&&!log.some(x=>stamp(x)>=h.start));
+   const needHold=n.message.includes('Ambar fotoğrafını')&&(op.service_type==='Pre-Loading'?(!last||now-last>=7200000):last<h.start);
+   const needTons=n.message.includes('tonaj')&&!log.some(x=>stamp(x)>=h.start);
+   return needHold||needTons||n.message.includes('Çalışma durumunu');
   };
  }catch(err){issue('Vardiya kayıtları alınamadı. '+err.message);action(zone,'Görevleri yenile',()=>navigate('Görevlerim'))}
 }
@@ -831,7 +838,7 @@ function review75(cell,r,refresh){
  if(r.approved75)action(cell,r.customer_visible?'Gizle':'Müşteriye aç',()=>update({customer_visible:!r.customer_visible}))
 }
 // Shared display for the worker and the management screens, aligned with the Istanbul reminder schedule.
-function due80(started,hold,nitrate,ton,now=Date.now()){
+function due80(started,hold,nitrate,ton,now=Date.now(),rollingHold=false){
  const start=Date.parse(started),h=slot77(now,2),q=slot77(now,4);
  function periodic(key,name,slot,at){
   const done=!!at&&Date.parse(at)>=slot.start;
@@ -839,7 +846,9 @@ function due80(started,hold,nitrate,ton,now=Date.now()){
   return {key,name,done,due,at,next:slot.next,
    label:done?'Kayıtlı · Sonraki '+slot.next:due?slot.label+' bekliyor':'Sıradaki '+slot.next};
  }
- return [periodic('hold','Ambar',h,hold),
+ const lastHold=Date.parse(hold),nextHold=lastHold+7200000;const holdDone=!!hold&&now<nextHold;const holdDue=start<=now&&!holdDone;
+ const holdInfo=rollingHold?{key:'hold',name:'Ambar',done:holdDone,due:holdDue,at:hold,next:hold?short80(nextHold):null,label:holdDone?'Kayıtlı · Sonraki '+short80(nextHold):hold?'2 saat doldu · Bekliyor':'İlk ambar fotoğrafı bekliyor'}:periodic('hold','Ambar',h,hold);
+ return [holdInfo,
   {key:'nitrate',name:'Nitrat',at:nitrate,due:!nitrate,done:!!nitrate,label:nitrate?'Kayıtlı':'Bekliyor'},
   periodic('tons','Tonaj',q,ton)];
 }
@@ -922,7 +931,7 @@ function dutyLine80(box,shifts,people,now,job){
   const row=el('div',undefined,line);row.className='tags80';
   if(job?.service_type==='Pre-Loading')el('span','Survey · '+h.count85+' / 12',row).className=h.count85===12?'ok80':'wait80';
   if(job?.mode85&&want85(job,'status'))el('span',h.last85?state85(h.last85):'Durum bekleniyor',row).className=h.last85&&Date.parse(h.last85.at85)>=slot77(now,2).start?'ok80':'wait80';
-  for(const t of due80(h.start_time,h.hold,h.nitrate,h.tons,now).filter(t=>want85(job,t.key))){
+  for(const t of due80(h.start_time,h.hold,h.nitrate,h.tons,now,job?.service_type==='Pre-Loading').filter(t=>want85(job,t.key))){
    const text=t.done?'✓ '+short80(t.at):t.label;
    const tag=el('span',t.name+' · '+text,row);
    tag.className=t.done?'ok80':t.due?'wait80':'later80';
@@ -1033,6 +1042,7 @@ function board75(root,ops,vs,files,checks,staff,profiles,customers){
   const note=feedback77(d);
   f.onsubmit=async e=>{
    e.preventDefault();const data=Object.fromEntries(new FormData(f));
+   if(data.cargo75!==undefined&&data.cargo75!==o.cargo75&&!confirm('Yük türü '+(o.cargo75||'—')+' → '+(data.cargo75||'—')+' olarak değişecek. Mevcut tonaj/adet değişmez. Onaylıyor musunuz?'))return;
    if(['cancelled','completed'].includes(data.status)&&!confirm(o.vessel+' · '+ref80(o)+'\nOperasyon kapanacak, fakat yönetici arşivleyene kadar final kontrolünde kalacak. Devam edilsin mi?'))return;
    save.disabled=true;
    try{await result(db.from('operations').update(data).eq('id',o.id).eq('status',o.status).select('id').single());await navigate('home')}
@@ -1898,19 +1908,44 @@ function plan85(f,cs){
 async function work85(zone,o,h){
  const box=el('section',undefined,zone);box.className='picker81';
  const label=el('b','Durum · 2 saatte bir',box),line=el('p','',box),buttons=el('div',undefined,box);buttons.className='actions80';
- const stop=el('div',undefined,box);stop.hidden=true;
+ const stop=el('div',undefined,box);stop.hidden=true;const editor=el('div',undefined,box);editor.hidden=true;
  const note=feedback77(box);
  let rows=await result(db.from('activity85').select('*').eq('operation_id',o.id).order('at85',{ascending:false}).limit(60));
- const draw=()=>{const q=slot77(Date.now(),2);label.textContent='Durum · '+(rows.some(r=>r.shift_id===h.id&&Date.parse(r.at85)>=q.start)?'Sonraki '+q.next:q.label+' bekliyor');line.textContent=rows.length?state85(rows[0]):'Henüz durum girilmedi'};
- let busy=false;
- async function save(state){
-  if(busy)return;
-  const detail=state==='other'?prompt('Duruş nedenini yazın (müşteriye görünür)')?.trim():null;
-  if(state==='other'&&!detail)return;
-  try{busy=true;const row=await result(db.from('activity85').insert({shift_id:h.id,state,detail}).select('*').single());rows.unshift(row);stop.hidden=true;draw();note('Saat kaydedildi.',true)}catch(e){note(e.message)}finally{busy=false}
+ const draw=()=>{const q=slot77(Date.now(),2);rows.sort((a,b)=>Date.parse(b.at85)-Date.parse(a.at85));label.textContent='Durum · '+(rows.some(r=>r.shift_id===h.id&&Date.parse(r.at85)>=q.start)?'Sonraki '+q.next:q.label+' bekliyor');line.textContent=rows.length?state85(rows[0]):'Henüz durum girilmedi'};
+ let busy=false;const close=()=>{editor.replaceChildren();editor.hidden=true;stop.hidden=true};
+ function validTime(value){if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value))throw Error('Tarih ve saat girin.');const iso=value+':00+03:00';if(!Number.isFinite(Date.parse(iso))||Date.parse(iso)>Date.now()+60000)throw Error('Gelecek tarih veya saat girilemez.');return iso}
+ async function openEvent(state){
+  if(busy)return;editor.replaceChildren();editor.hidden=false;stop.hidden=true;note('');
+  const f=el('form',undefined,editor);f.className='setTime78';el('b',state==='working'?'Yükleme başladı / devam ediyor':states85[state][0],f);
+  const at=field75(f,'Olayın gerçek tarihi ve saati (TR)','eventTime','datetime-local',stamp71());at.step='60';
+  let detail=null;if(state==='other'){detail=field75(f,'Duruş nedeni (müşteri görebilir)','detail','text','');detail.maxLength=300;}
+  let paired=null,until=null;
+  if(state!=='working'){
+   paired=choice81(f,'Duruş bitti · Başlama saatini de gir');
+   const pairBox=el('div',undefined,f);pairBox.hidden=true;
+   until=field75(pairBox,'Yeniden yükleme başlangıcı (TR)','resume','datetime-local',stamp71(),false);until.step='60';
+   action(pairBox,'Başlama şimdi',()=>until.value=stamp71()).className='secondary78';
+   paired.onchange=()=>{pairBox.hidden=!paired.checked;until.required=paired.checked};
+  }
+  const now=action(f,'Şimdi kaydet',()=>{at.value=stamp71();if(paired)paired.checked=false;submit(true)});now.className='secondary78';
+  const save=el('button','Girilen saati kaydet',f);save.type='submit';
+  action(f,'Vazgeç',()=>{if(!busy)close()}).className='secondary78';
+  async function submit(isNow=false){
+   if(busy)return;let batch=[];
+   try{const first=isNow?new Date().toISOString():validTime(at.value),memo=detail?detail.value.trim():null;
+    if(state==='other'&&!memo)throw Error('Duruş nedenini yazın.');
+    batch.push({shift_id:h.id,state,detail:memo,at85:first});
+    if(paired?.checked){const second=validTime(until.value);if(Date.parse(second)<Date.parse(first))throw Error('Başlama saati duruş saatinden önce olamaz.');batch.push({shift_id:h.id,state:'working',detail:null,at85:second})}
+    busy=true;for(const e of f.elements)e.disabled=true;
+    const added=await result(db.from('activity85').insert(batch).select('*'));rows.push(...added);close();draw();note(added.length===2?'Duruş ve başlama saatleri kaydedildi.':'Olay saati kaydedildi.',true);
+   }catch(e){note(e.message)}finally{busy=false;for(const e of f.elements)e.disabled=false}
+  }
+  f.onsubmit=e=>{e.preventDefault();submit(false)};
+  at.focus();
  }
- action(buttons,'Yükleme devam ediyor',()=>save('working'));action(buttons,'Yükleme durdu',()=>stop.hidden=!stop.hidden).className='exit77';
- for(const k of Object.keys(states85).slice(1))action(stop,states85[k][0],()=>save(k)).className='secondary78';
+ action(buttons,'Yükleme devam ediyor / başladı',()=>openEvent('working'));action(buttons,'Yükleme durdu',()=>{editor.hidden=true;stop.hidden=!stop.hidden}).className='exit77';
+ for(const k of Object.keys(states85).slice(1))action(stop,states85[k][0],()=>openEvent(k)).className='secondary78';
+ el('p','Öğrenilen gerçek saatleri girin; “Şimdi kaydet” o anı alır. Geçmiş duruş ve yeniden başlama tek seferde de kaydedilebilir.',box).className='muted';
  draw();return draw
 }
 async function resize85(f){
@@ -1924,7 +1959,7 @@ function survey85(zone,o,h,photos,add){
  const box=el('details',undefined,zone);box.className='fold80';const head=el('summary','',box);
  el('p','Bu fotoğraflar müşteriye görünür. Liman giriş ve çıkışı için ayrı alanı kullanın.',box);
  const remark=choice81(box,'Remarks var · Seçili fotoğrafları işaretle');
- const coil=o.cargo75==='Rulo sac / Steel coils'?coilForm95(box,o,h,()=>{remark.checked=false;coil.hidden=true;say('Coil remarks kaydedildi; yönetici listesinden indirebilir.',true)}):null;
+ const coil=['Rulo sac / Steel coils','Çelik ürünleri / Steel products'].includes(o.cargo75)?coilForm95(box,o,h,()=>{remark.checked=false;coil.hidden=true;say('Coil remarks kaydedildi; yönetici listesinden indirebilir.',true)}):null;
  if(coil){coil.hidden=true;remark.onchange=()=>{coil.hidden=!remark.checked;if(remark.checked)coil.scrollIntoView?.({block:'nearest'})}}
  const grid=el('div',undefined,box);
  const free=el('div',undefined,box),say=feedback77(box);
@@ -2109,7 +2144,7 @@ const stamp93=v=>v?new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul
 function reviewActions93(host,o,{final=true}={}){
  if(!owner78())return;
  if(final&&!oneoff102(o))action(host,'Final raporu çıkar',()=>reportPicker94(o.id));
- if(o.cargo75==='Rulo sac / Steel coils')action(host,'Remarks list indir',()=>remarksReport95(o)).className='secondary78';
+ if(['Rulo sac / Steel coils','Çelik ürünleri / Steel products'].includes(o.cargo75))action(host,'Remarks list indir',()=>remarksReport95(o)).className='secondary78';
  async function change(kind){
   if(kind==='archive'){
    const [cs,ts]=await Promise.all([result(db.from('checklist_responses').select('template_id,is_completed').eq('operation_id',o.id)),query('checklist_templates')]);
@@ -2294,7 +2329,7 @@ const baseRequests95=['Yan baskı kilitleri','Üst baskı kilitleri','Yağmur su
 function requestPresets95(o,phase){
  const base=phase==='start'&&o.service_type==='Pre-Loading'&&!Array.isArray(o.start_custom96)?baseRequests95.filter(x=>!['Ambar mezarnaları','Ambar kapak sızdırmazlık lastikleri'].includes(x)):baseRequests95;
  if(phase==='start')return base;
- const cargo=o.cargo75==='Rulo sac / Steel coils'?['Coil etiketleri ve numaraları','Coil iç gözü ve her iki kenarı','Coil çember ve ambalaj hasarı detayları','Coil takozları ve lashing detayları']:o.cargo75==='Boru / Profil'?['Boru iç kısımları ve açık uçlar','Boru kaplama ve çizik detayları','Boru etiketleri ve demet çemberleri','Boru istif ve lashing detayları']:[];
+ const cargo=['Rulo sac / Steel coils','Çelik ürünleri / Steel products'].includes(o.cargo75)?['Coil etiketleri ve numaraları','Coil iç gözü ve her iki kenarı','Coil çember ve ambalaj hasarı detayları','Coil takozları ve lashing detayları']:o.cargo75==='Boru / Profil'?['Boru iç kısımları ve açık uçlar','Boru kaplama ve çizik detayları','Boru etiketleri ve demet çemberleri','Boru istif ve lashing detayları']:[];
  return [...base,...cargo];
 }
 const key95=s=>s.trim().toLocaleLowerCase('tr-TR');
