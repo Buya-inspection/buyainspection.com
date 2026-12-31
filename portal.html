@@ -1979,7 +1979,7 @@ function survey85(zone,o,h,photos,add){
  function pick(item,capture=false){
   if(o.uploading85)return;
   const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=!capture;if(capture)i.setAttribute('capture','environment');
-  if(coil&&remark.checked){say('Coil hasarı için yukarıdaki etiketli Remarks formunu kullanın.');return}
+  if(coil&&remark.checked){say('Coil hasarı için yukarıdaki hızlı veya etiketli Remarks formunu kullanın.');return}
   const flag=remark.checked;
   i.onchange=async()=>{
    let n=0;
@@ -2144,7 +2144,7 @@ const stamp93=v=>v?new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul
 function reviewActions93(host,o,{final=true}={}){
  if(!owner78())return;
  if(final&&!oneoff102(o))action(host,'Final raporu çıkar',()=>reportPicker94(o.id));
- if(['Rulo sac / Steel coils','Çelik ürünleri / Steel products'].includes(o.cargo75))action(host,'Remarks list indir',()=>remarksReport95(o)).className='secondary78';
+ if(['Rulo sac / Steel coils','Çelik ürünleri / Steel products'].includes(o.cargo75)){action(host,'Remarks list indir',()=>remarksReport95(o)).className='secondary78';if(open80(o)&&o.mode85!=='sgs')quickCoil105(host,o,null);}
  async function change(kind){
   if(kind==='archive'){
    const [cs,ts]=await Promise.all([result(db.from('checklist_responses').select('template_id,is_completed').eq('operation_id',o.id)),query('checklist_templates')]);
@@ -2445,8 +2445,92 @@ async function recognizeCoil95(file,progress){
  }catch(e){if(codes.length)return {candidates:[...new Set(codes)].slice(0,8),text:''};throw e}
  finally{clearTimeout(timer);if(worker)await worker.terminate().catch(()=>{})}
 }
+
+// 105: direct photo capture; AI suggestions are advisory and user must verify.
+const quickChoices105=[
+ ['white oxidation on galvanized metal packaging','Ambalajda beyaz oksitlenme','WHITE OXIDATION ON PACKAGING.'],
+ ['brown rust stains on metal packaging','Ambalajda pas belirtisi','SIGNS OF RUST ON PACKAGING.'],
+ ['a rusty steel packing strap around a coil','Çemberde pas','RUSTY PACKING STRAPS.'],
+ ['a snapped or broken steel packing strap','Çember kopuk','BROKEN PACKING STRAP.'],
+ ['torn or punctured metal wrapping or packaging','Ambalaj yırtık / delik','DAMAGED PACKAGING.'],
+ ['a dented or deformed outer protection ring of a steel coil','Dış yüzük hasarlı','DAMAGED OUTER PROTECTION RING.'],
+ ['scratched metal coil surface','Yüzey çizik','SCRATCH MARKS ON VISIBLE SURFACE.'],
+ ['a dented or bent steel coil edge','Kenar ezilmiş','DAMAGE TO COIL EDGE.'],
+ ['water droplets on metal wrapping','Ambalaj ıslak','VISIBLE MOISTURE ON PACKAGING.'],
+ ['a clean intact metal coil or an unclear unrelated image','Belirsiz / hasar görünmüyor','']
+];
+let worker105=null,active105=false;
+async function rankCoil105(file,progress){
+ if(active105)throw Error('Başka analiz devam ediyor.');active105=true;
+ try{
+  if(!worker105)worker105=new Worker(new URL('coil-vision105.js',location.href),{type:'module'});
+  const worker=worker105,id=crypto.randomUUID();
+  return await new Promise((resolve,reject)=>{
+   const end=(err,res)=>{clearTimeout(timer);worker.onmessage=null;worker.onerror=null;if(err){worker.terminate();worker105=null;reject(Error(err))}else resolve(res)};
+   const timer=setTimeout(()=>end('Analiz zaman aşımına uğradı. Hazır ifadelerden seçebilirsiniz.'),180000);
+   worker.onerror=()=>end('Görsel analiz bu cihazda açılamadı. Hazır ifadelerden seçebilirsiniz.');
+   worker.onmessage=e=>{const m=e.data;if(m.id!==id)return;if(m.error)return end(m.error);if(m.results)return end(null,m.results);if(m.progress)progress?.(m.progress==='ready'?'Fotoğraf inceleniyor…':'Görsel model hazırlanıyor…')};
+   worker.postMessage({id,file,labels:quickChoices105.map(x=>x[0])})
+  })
+ }finally{active105=false}
+}
+function quickCoil105(host,o,h,onSaved){
+ const box=el('details',undefined,host);box.className='fold80 upload81';
+ el('summary','Etiketsiz · Hızlı hasar fotoğrafı',box);
+ el('p','Etiket ve coil numarası gerekli değil. İlk görsel analizde yaklaşık 150 MB model cihazınıza iner (Wi-Fi önerilir); fotoğrafınız analiz için dış servise gönderilmez. Sonucu kontrol edin.',box);
+ const auto=choice81(box,'Fotoğraf seçince otomatik incele');auto.checked=true;
+ const f=el('input',undefined,el('label','Hasar fotoğrafını çek veya seç',box));f.type='file';f.accept='image/*';f.setAttribute('capture','environment');
+ const preview=el('img',undefined,box);preview.style.cssText='max-width:100%;max-height:240px;object-fit:contain';preview.hidden=true;
+ const say=feedback77(box),state=el('p','',box),suggestions=el('div',undefined,box);
+ const description=el('textarea',undefined,el('label','English remarks (kontrol edip düzenleyin)',box));description.rows=3;description.maxLength=500;
+ const area=el('select',undefined,el('label','Hasar yeri (isteğe bağlı)',box));for(const [k,tr] of [['U','Belirtilmedi'],...Object.entries(coilAreas95).map(([k,v])=>[k,v[0]])]){const v=el('option',tr,area);v.value=k}
+ const templates=el('select',undefined,el('label','Hazır İngilizce ifade (alternatif)',box));const empty=el('option','Hasarı seçin',templates);empty.value='';
+ for(const v of [...quickChoices105.filter(x=>x[2]),['','Çember yok','MISSING PACKING STRAP.']]){const opt=el('option',v[1],templates);opt.value=v[2]}
+ function add(value){if(!value)return;const old=description.value.trim();if(!old.includes(value))description.value=(old?old+' ':'')+value;approved.checked=false}
+ templates.onchange=()=>{add(templates.value);templates.value=''};
+ const approved=choice81(box,'Fotoğrafı inceledim; İngilizce açıklama doğru.');
+ description.oninput=()=>approved.checked=false;area.onchange=()=>approved.checked=false;
+ let item=null,photoUrl='',revision=0,busy=false,analysis=false;
+ async function analyze(){
+  if(!item||analysis||busy)return;const current=item,rev=revision;analysis=true;state.textContent='Fotoğraf inceleniyor…';suggestions.replaceChildren();
+  try{
+   const small=await resize85(current.file),r=await rankCoil105(small,t=>{if(rev===revision&&box.isConnected)state.textContent=t});
+   if(rev!==revision||!box.isConnected)return;
+   const ranked=Array.isArray(r)?r.filter(v=>typeof v.label==='string'&&Number.isFinite(v.score)).sort((a,b)=>b.score-a.score):[];
+   const top=ranked[0],candidate=quickChoices105.find(x=>x[0]===top?.label);
+   const matches=ranked.map(v=>quickChoices105.find(x=>x[0]===v.label)).filter(x=>x?.[2]).slice(0,3);
+   state.textContent='Otomatik öneriler kesin hasar tespiti değildir. Fotoğraftaki gerçek durumu doğrulayın.';
+   if(candidate?.[2]&&top.score>=.35&&top.score-(ranked[1]?.score||0)>=.10&&!description.value.trim()){description.value=candidate[2];approved.checked=false}
+   if(!candidate?.[2]||top.score<.35)state.textContent='Model hasarı net ayırt edemedi. Fotoğrafa göre ifade seçin veya yazın.';
+   for(const x of matches)action(suggestions,x[1]+' · '+x[2],()=>add(x[2])).className='secondary78';
+  }catch(e){if(rev===revision&&box.isConnected)state.textContent=e.message+' Hazır listeden de seçim yapabilirsiniz.'}finally{analysis=false}
+ }
+ action(box,'Fotoğrafı yapay zekâ ile incele',analyze).className='secondary78';
+ f.onchange=()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);revision++;item=f.files[0]?{file:f.files[0]}:null;description.value='';approved.checked=false;state.textContent='';suggestions.replaceChildren();preview.hidden=!item;if(item){try{checkImage77(item.file);photoUrl=URL.createObjectURL(item.file);preview.src=photoUrl;state.textContent='Fotoğraf hazır. Yapay zekâ ile incele veya hazır ifade seç.';if(auto.checked)analyze()}catch(e){say(e.message);item=null;preview.hidden=true}}};
+ action(box,'Onayla ve remarks kaydet',async()=>{
+  if(busy||o.uploading95)return say('Yükleme devam ediyor.');
+  if(!item||!description.value.trim()||!approved.checked)return say('Fotoğraf, İngilizce açıklama ve kontrol onayı gerekli.');
+  busy=true;o.uploading95=true;const controls=[...box.querySelectorAll('button,input,textarea,select')];controls.forEach(x=>x.disabled=true);
+  try{checkImage77(item.file);
+   let path;
+   if(h){path=await registered95(o.id,item)}
+   else{
+    if(!owner78())throw Error('Yetkisiz kullanıcı');
+    if(!item.path)item.path='operations/'+o.id+'/'+me.id+'/quick105-'+crypto.randomUUID()+'-'+item.file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    if(!item.stored){await result(db.storage.from('buya-private-files').upload(item.path,item.file));item.stored=true}
+    if(!item.registered){await result(db.rpc('buya_register_quick_coil105',{p_operation_id:o.id,p_file_path:item.path}));item.registered=true}path=item.path;
+   }
+   await result(db.from('coil_remarks95').insert({operation_id:o.id,shift_id:h?.id||null,coil_no:null,label_path:null,details:[{area:area.value,description:description.value.trim(),paths:[path]}]}));
+   revision++;item=null;f.value='';if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';preview.hidden=true;description.value='';approved.checked=false;state.textContent='';suggestions.replaceChildren();area.value='U';say('✓ Hasar fotoğrafı ve İngilizce açıklama kaydedildi. Coil numarası bilinmiyor.',true);onSaved?.()
+  }catch(e){say(e.message+' · Yeniden deneyebilirsiniz.')}finally{busy=false;o.uploading95=false;controls.forEach(x=>x.disabled=false)}
+ });
+ box.hasPending81=()=>!!item;
+ return box;
+}
+
 function coilForm95(host,o,h,onSaved){
- const box=el('section',undefined,host);box.className='picker81';el('h3','Coil Remarks · Etiket ve hasar bölgeleri',box);
+ const box=el('section',undefined,host);box.className='picker81';el('h3','Coil Remarks · Hasar kaydı',box);
+ const quick=quickCoil105(box,o,h,onSaved);el('h3','Etiketli kayıt · Bölge seçimi',box);
  el('p','Hasarlı bölgeyi coil çiziminde işaretle. Bir veya birden fazla harf seçebilirsin.',box);
  const diagram=el('div',undefined,box);diagram.style.cssText='position:relative;width:100%;max-width:520px;aspect-ratio:350/225;margin:8px auto;background:#0a2034;border:1px solid #506781;border-radius:14px;overflow:hidden';
  const art=el('div',undefined,diagram);art.style.cssText='position:absolute;inset:0';
@@ -2513,11 +2597,13 @@ function coilForm95(host,o,h,onSaved){
    saved.textContent='✓ Coil '+number+' remarks kaydedildi.';say('Yönetici remarks listesinde görebilir.',true);onSaved?.()
   }catch(e){say(e.message+' · Kayıt tamamlanmadı; yeniden deneyebilirsiniz.')}finally{controls.forEach(x=>x.disabled=false);o.uploading95=false}
  });
- box.hasPending81=()=>!!labelItem;
+ box.hasPending81=()=>!!labelItem||quick.hasPending81()||areas.some(a=>a.chosen.checked&&(a.files.length||a.description.value.trim()));
  return box;
 }
+function coilName105(r){return r.coil_no||'UNIDENTIFIED · '+r.id.slice(0,8);}
+function coilLocation105(area){return coilAreas95[area]?.[1]||(area==='U'?'Not specified — see photo':area);}
 function coilRows95(rows){
- return [...rows].sort((a,b)=>a.coil_no.localeCompare(b.coil_no,undefined,{numeric:true})||Date.parse(a.created_at)-Date.parse(b.created_at)).flatMap((r,index)=>r.details.map(d=>({coil:r.coil_no,at:stamp94(r.created_at),area:d.area,location:coilAreas95[d.area]?.[1]||d.area,description:d.description,label:r.label_path,photos:d.paths,shift:r.shift_id,id:r.id})));
+ return [...rows].sort((a,b)=>coilName105(a).localeCompare(coilName105(b),undefined,{numeric:true})||Date.parse(a.created_at)-Date.parse(b.created_at)).flatMap((r,index)=>r.details.map(d=>({coil:coilName105(r),at:stamp94(r.created_at),area:d.area,location:coilLocation105(d.area),description:d.description,label:r.label_path,photos:d.paths,shift:r.shift_id,id:r.id})));
 }
 async function remarksReport95(o){
  if(!owner78())return;const actor=me;
@@ -2528,10 +2614,10 @@ async function remarksReport95(o){
  const urls=new Set(),style=el('style',undefined,document.head);style.textContent='@media print{body>*:not(#remarksReport95){display:none!important}body>#remarksReport95{display:block!important;position:static!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;border:0!important;color:#172637!important;background:#fff!important}#remarksReport95 .controls95{display:none!important}#remarksReport95 .remarkPhoto95{break-inside:avoid}#remarksReport95 table{width:100%;font-size:10pt;border-collapse:collapse}#remarksReport95 td,#remarksReport95 th{color:#172637!important;background:white!important;border:1px solid #999;padding:4px}#remarksReport95 img{max-height:90mm!important;object-fit:contain}#remarksReport95::backdrop{display:none!important}@page{size:A4;margin:12mm}}';
  dlg.onclose=()=>{for(const u of urls)URL.revokeObjectURL(u);style.remove();dlg.remove()};dlg.showModal();
  const controls=el('div',undefined,dlg);controls.className='actions80 controls95';action(controls,'Kapat',()=>dlg.close());const print=action(controls,'Remarks list · PDF kaydet / Yazdır',()=>{if(me===actor&&owner78())window.print()});print.disabled=true;
- action(controls,'Remarks list · Excel indir',()=>save85(photoSafe89(o.vessel||o.port)+'_Coil_Remarks.xlsx',xlsx85([['Coil number','Local time (UTC+03:00)','Area','Location','Remarks','Label evidence','Damage photo references'],...list.map(x=>[x.coil,x.at,x.area,x.location,x.description,x.label.split('/').pop(),x.photos.map(p=>p.split('/').pop()).join(', ')])])));
+ action(controls,'Remarks list · Excel indir',()=>save85(photoSafe89(o.vessel||o.port)+'_Coil_Remarks.xlsx',xlsx85([['Coil number','Local time (UTC+03:00)','Area','Location','Remarks','Label evidence','Damage photo references'],...list.map(x=>[x.coil,x.at,x.area,x.location,x.description,x.label?x.label.split('/').pop():'Not provided',x.photos.map(p=>p.split('/').pop()).join(', ')])])));
  const status=el('p','Fotoğraflar hazırlanıyor…',controls);
  el('h2','BUYA INSPECTION · COIL REMARKS LIST',dlg);el('p',[o.vessel||o.port,o.port,reference83(o),stamp94(new Date())].filter(Boolean).join(' · '),dlg);
- el('p',new Set(rows.map(r=>r.coil_no)).size+' coil(s) · '+list.length+' recorded damage area(s). Locations refer to the recorded photographic views.',dlg);
+ el('p',new Set(rows.filter(r=>r.coil_no).map(r=>r.coil_no)).size+' identified coil(s) · '+rows.filter(r=>!r.coil_no).length+' unidentified photo record(s) · '+list.length+' recorded damage area(s). Locations refer to photographic evidence.',dlg);
  tableRows(list.map(x=>({...x,photoCount:x.photos.length})),dlg,[['coil','Coil no.'],['at','Local time'],['area','Area'],['location','Location'],['description','Remarks'],['photoCount','Damage photos']]);
  let failed=false,n=0;const active=()=>dlg.isConnected&&me===actor&&owner78();
  async function photo(path,label,container){
@@ -2539,18 +2625,18 @@ async function remarksReport95(o){
   try{const blob=await result(db.storage.from('buya-private-files').download(path));if(!active())return;const u=URL.createObjectURL(blob);urls.add(u);const img=el('img',undefined,fig);img.src=u;img.alt=label;img.style.cssText='max-width:100%;max-height:280px;object-fit:contain';await img.decode();n++;status.textContent=n+' fotoğraf hazır.'}
   catch(e){failed=true;el('p','Fotoğraf yüklenemedi. Yeniden deneyin.',fig)}
  }
- for(const r of [...rows].sort((a,b)=>a.coil_no.localeCompare(b.coil_no,undefined,{numeric:true})||Date.parse(a.created_at)-Date.parse(b.created_at))){
+ for(const r of [...rows].sort((a,b)=>coilName105(a).localeCompare(coilName105(b),undefined,{numeric:true})||Date.parse(a.created_at)-Date.parse(b.created_at))){
   if(!active())return;
-  const sec=el('section',undefined,dlg);sec.style.borderTop='1px solid #999';el('h3','Coil '+r.coil_no+' · '+stamp94(r.created_at),sec);
-  await photo(r.label_path,'Coil identification label',sec);
-  for(const d of r.details){el('h4',d.area+' · '+(coilAreas95[d.area]?.[1]||d.area),sec);el('p',d.description,sec);for(const [i,path] of d.paths.entries())await photo(path,'Area '+d.area+' · photo '+(i+1),sec)}
+  const sec=el('section',undefined,dlg);sec.style.borderTop='1px solid #999';el('h3','Coil '+coilName105(r)+' · '+stamp94(r.created_at),sec);
+  if(r.label_path)await photo(r.label_path,'Coil identification label',sec);else el('p','Coil identification label not provided.',sec);
+  for(const d of r.details){el('h4',d.area+' · '+coilLocation105(d.area),sec);el('p',d.description,sec);for(const [i,path] of d.paths.entries())await photo(path,'Area '+d.area+' · photo '+(i+1),sec)}
  }
  if(active()){status.textContent=failed?'Bazı fotoğraflar yüklenemedi; PDF için yeniden açın.':n+' fotoğraf hazır. Raporu kontrol edip kaydedebilirsiniz.';print.disabled=failed}
 }
 async function zipExtra95(op,photos){
  const [reqs,evidence,remarks]=await Promise.all([byOp85('photo_requests95',op.id),byOp85('photo_evidence95',op.id),byOp85('coil_remarks95',op.id)]);
  const reqMap=new Map(reqs.map(r=>[r.id,r]));
- return [...photos,...evidence.map(e=>({file_path:e.file_path,created_at:e.created_at,shift_id:e.shift_id,kind:'survey',item85:reqMap.get(e.request_id)?.label||'Özel fotoğraf'})),...remarks.flatMap(r=>[{file_path:r.label_path,created_at:r.created_at,shift_id:r.shift_id,kind:'survey',item85:'Coil '+r.coil_no+' Etiket',remarks85:true},...r.details.flatMap(d=>d.paths.map(path=>({file_path:path,created_at:r.created_at,shift_id:r.shift_id,kind:'survey',item85:'Coil '+r.coil_no+' '+d.area,remarks85:true})))])];
+ return [...photos,...evidence.map(e=>({file_path:e.file_path,created_at:e.created_at,shift_id:e.shift_id,kind:'survey',item85:reqMap.get(e.request_id)?.label||'Özel fotoğraf'})),...remarks.flatMap(r=>[...(r.label_path?[{file_path:r.label_path,created_at:r.created_at,shift_id:r.shift_id,kind:'survey',item85:'Coil '+coilName105(r)+' Etiket',remarks85:true}]:[]),...r.details.flatMap(d=>d.paths.map(path=>({file_path:path,created_at:r.created_at,shift_id:r.shift_id,kind:'survey',item85:'Coil '+coilName105(r)+' '+d.area,remarks85:true})))])];
 }
 
 function finalData93(o,logs,shifts,events,checks,templates,staff,profiles){
