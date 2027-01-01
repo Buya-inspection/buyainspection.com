@@ -2077,6 +2077,40 @@ function photoList89(files,photos,shifts,date='',staff=[],profiles=[],selected='
   return {...f,name:group+'/'+folder+'/'+String(i+1).padStart(4,'0')+'_'+photoStamp89(f.at)+'_'+photoSafe89(label)+(ext?'.'+ext.toLowerCase():'')};
  });
 }
+// 106: independent, bounded ZIP packages, original image bytes and globally deduplicated.
+function photoJob106(items,prefix){
+ return {items,prefix,cursor:0,hashes:new Set(),duplicates:0,unique:0,part:0,batch:[],size:22,pending:null,ready:null,saved:0};
+}
+async function photoPart106(j,fetchPhoto,active,progress,maxBytes=40*1024*1024){
+ if(j.ready)return j.ready;
+ const enc=new TextEncoder();
+ while(j.cursor<j.items.length||j.pending){
+  if(!active())throw Error('İndirme durduruldu.');
+  let item=j.pending;
+  if(!item){
+   const x=j.items[j.cursor];progress(j.cursor+1,j.items.length);
+   let blob;try{blob=await fetchPhoto(x)}catch{throw Error('Fotoğraf indirilemedi: '+photoSafe89(x.label||x.original||'Fotoğraf')+'. Kaldığınız yerden tekrar deneyin.')}
+   if(!active())throw Error('İndirme durduruldu.');
+   const data=new Uint8Array(await blob.arrayBuffer());
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('');
+   if(!active())throw Error('İndirme durduruldu.');
+   if(j.hashes.has(hash)){j.duplicates++;j.cursor++;continue}
+   let name=x.name;
+   if(!photoExt89.test(name)){const suffix={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/heic':'heic','image/heif':'heif','image/avif':'avif','image/gif':'gif','image/bmp':'bmp','image/tiff':'tiff'}[blob.type];if(suffix)name+='.'+suffix;else throw Error('Fotoğraf türü doğrulanamadı: '+photoSafe89(x.original)+'. Dosyayı ayrı açın.')}
+   item={name,data,hash,size:data.length+76+2*enc.encode(name).length};
+   j.pending=item;
+  }
+  if(j.batch.length&&(j.size+item.size>maxBytes||j.batch.length>=65534))break;
+  j.batch.push([item.name,item.data]);j.size+=item.size;j.hashes.add(item.hash);j.unique++;j.cursor++;j.pending=null;
+  if(j.size>=maxBytes)break;
+ }
+ if(!j.batch.length)return null;
+ if(!active())throw Error('İndirme durduruldu.');
+ const blob=zip85(j.batch),number=++j.part,count=j.batch.length;
+ j.ready={blob,number,count,name:j.prefix+'_Paket_'+String(number).padStart(3,'0')+'.zip'};
+ j.batch=[];j.size=22;
+ return j.ready;
+}
 function photoZipAction89(host,o,loadRows,date=''){
  if(me?.role!=='admin')return;
  const feedback=el('p','',host);feedback.setAttribute('role','status');
@@ -2085,10 +2119,11 @@ function photoZipAction89(host,o,loadRows,date=''){
  async function rows91(){
   const [data,staff,profiles]=await Promise.all([loadRows(),all68('staff','id,profile_id'),all68('profiles','id,full_name')]);const [files,photos,shifts]=data;return [files,await zipExtra95(o,photos),shifts,staff,profiles];
  }
+ let job=null,actor=null,busy=false,stopped=false,folder=null;
  const choose=action(host,'Vardiya listesini getir',async()=>{
-  const actor=me?.id;feedback.textContent='Vardiyalar alınıyor…';
+  const a=me?.id;feedback.textContent='Vardiyalar alınıyor…';
   try{
-   const [files,photos,shifts,staff,profiles]=await rows91();if(!active(actor))return;
+   const [files,photos,shifts,staff,profiles]=await rows91();if(!active(a))return;
    const previous=select.value;select.replaceChildren();el('option','Tüm vardiyalar (ayrı klasörler)',select).value='';
    for(const s of [...shifts].sort((a,b)=>Date.parse(a.start_time)-Date.parse(b.start_time)))el('option',shiftLabel91(s,staff,profiles),select).value=s.id;
    el('option','Vardiyaya bağlanamayanlar',select).value='unassigned';
@@ -2096,35 +2131,91 @@ function photoZipAction89(host,o,loadRows,date=''){
    feedback.textContent='Vardiyayı seçip ZIP indirin.';
   }catch(e){feedback.textContent=e.message}
  });
- const btn=action(host,'Fotoğrafları toplu indir (.zip)',async()=>{
-  const actor=me?.id,label='Fotoğrafları toplu indir (.zip)',selected=select.value;
+ const btn=el('button','Fotoğrafları toplu indir (.zip)',host);btn.type='button';
+ const folderBtn=el('button','Tümünü bilgisayardaki klasöre kaydet',host);folderBtn.type='button';folderBtn.className='secondary78';folderBtn.hidden=typeof window.showDirectoryPicker!=='function';
+ const again=el('button','Devam et / tekrar dene',host);again.type='button';again.className='secondary78';again.hidden=true;
+ const cancel=el('button','İndirmeyi durdur',host);cancel.type='button';cancel.className='secondary78';cancel.hidden=true;
+ const hint=el('p','200 MB sınırı kaldırıldı. Fotoğraflar özgün kalitede, yaklaşık 40 MB’lık ayrı ZIP paketleri halinde hazırlanır. Chrome/Edge’de klasör seçerek tüm paketleri otomatik kaydedebilirsiniz.',host);hint.className='muted';
+ const alive=()=>active(actor)&&!stopped;
+ const progress=(i,n)=>{feedback.textContent='Paket '+(job.part+1)+' hazırlanıyor · '+i+' / '+n+' fotoğraf · '+job.saved+' paket tamamlandı.'};
+ function redraw(){
+  const locked=!!job&&!stopped;
+  select.disabled=choose.disabled=busy||locked;folderBtn.disabled=busy||locked;
+  btn.disabled=busy;cancel.hidden=!job&&!busy;cancel.disabled=stopped;
+  again.hidden=busy||!job||!!job.ready||stopped;
+  if(busy)btn.textContent='Paket hazırlanıyor…';
+  else if(job?.ready)btn.textContent='Paket '+job.ready.number+' indir ('+(job.ready.blob.size/1048576).toFixed(1)+' MB)';
+  else if(job)btn.textContent='Sonraki paketi hazırla';
+  else btn.textContent='Fotoğrafları toplu indir (.zip)';
+ }
+ function done(){
+  if(!job)return;
+  feedback.textContent=job.unique+' benzersiz fotoğraf · '+job.saved+' ZIP paketi '+(folder?'klasöre kaydedildi.':'indirilmek üzere tarayıcıya verildi.')+(job.duplicates?' '+job.duplicates+' mükerrer fotoğraf çıkarıldı.':'');
+  job=null;folder=null;stopped=false;redraw();
+ }
+ async function initialize(){
+  actor=me?.id;stopped=false;if(!active(actor))throw Error('Bu işlem yalnızca yöneticiye açıktır.');
+  feedback.textContent='Fotoğraf kayıtları alınıyor…';
+  const selected=select.value,[files,photos,shifts,staff,profiles]=await rows91();
+  if(!alive())throw Error('İndirme durduruldu.');
+  const items=photoList89(files,photos,shifts,date,staff,profiles,selected);
+  if(!items.length){feedback.textContent='Seçilen vardiya veya tarihte indirilecek fotoğraf yok.';return false}
+  const vessel=o.vessel||(await result(db.from('vessels').select('vessel_name').eq('id',o.vessel_id).single())).vessel_name;
+  if(!alive())throw Error('İndirme durduruldu.');
+  const sh=shifts.find(s=>s.id===selected),scope=sh?'Vardiya_'+photoStamp89(sh.start_time):selected==='unassigned'?'Vardiyaya_Baglanamayanlar':'Tum_Vardiyalar';
+  job=photoJob106(items,photoSafe89(vessel)+'_'+(date?date+'_':'')+scope+'_Fotograflar');return true;
+ }
+ async function prepare(){
+  if(!job)return;
+  const part=await photoPart106(job,x=>result(db.storage.from('buya-private-files').download(x.path)),alive,progress);
+  if(!alive())throw Error('İndirme durduruldu.');
+  if(!part){done();return}
+  feedback.textContent='Paket '+part.number+' hazır · '+part.count+' fotoğraf. İndirdikten sonra sıradaki paket otomatik hazırlanır.';
+ }
+ async function writeReady(){
+  if(!job?.ready||!folder||!alive())throw Error('Klasör kaydı durduruldu.');
+  const p=job.ready;
+  const file=await folder.getFileHandle(p.name,{create:true});
+  if(!alive())throw Error('İndirme durduruldu.');
+  let writer;
+  try{writer=await file.createWritable();if(!alive())throw Error('İndirme durduruldu.');await writer.write(p.blob);if(!alive())throw Error('İndirme durduruldu.');await writer.close()}
+  catch(e){if(writer)try{await writer.abort()}catch{}throw e}
+  job.saved++;job.ready=null;
+ }
+ async function run(mode){
+  if(busy)return;
+  if(mode==='folder'&&!job)actor=me?.id;
+  busy=true;redraw();
   try{
-   if(!active(actor))throw Error('Bu işlem yalnızca yöneticiye açıktır.');
-   feedback.textContent='Fotoğraf kayıtları alınıyor…';select.disabled=choose.disabled=true;
-   const [files,photos,shifts,staff,profiles]=await rows91(),items=photoList89(files,photos,shifts,date,staff,profiles,selected);
-   if(!items.length){feedback.textContent='Seçilen vardiya veya tarihte indirilecek fotoğraf yok.';return}
-   const limit=200*1024*1024;let bytes=0,duplicates=0,checked=0;const parts=[],hashes=new Set();
-   for(const x of items){
-    if(!active(actor))throw Error('İndirme iptal edildi.');
-    btn.textContent='İndiriliyor · '+(++checked)+' / '+items.length;
-    let blob;try{blob=await result(db.storage.from('buya-private-files').download(x.path))}catch{throw Error('Fotoğraf indirilemedi: '+photoSafe89(x.label||x.original||'Fotoğraf')+'. Yeniden deneyin.')}
-    const data=new Uint8Array(await blob.arrayBuffer());
-    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('');
-    if(hashes.has(hash)){duplicates++;continue}hashes.add(hash);
-    bytes+=blob.size;if(bytes>limit)throw Error('Paket 200 MB sınırını aştı. Tek vardiya veya tarih seçin.');
-    let name=x.name;
-    if(!photoExt89.test(name)){const suffix={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/heic':'heic','image/heif':'heif','image/avif':'avif','image/gif':'gif','image/bmp':'bmp','image/tiff':'tiff'}[blob.type];if(suffix)name+='.'+suffix;else throw Error('Fotoğraf türü doğrulanamadı. Dosyayı ayrı açın.')}
-    parts.push([name,data]);
-   }
-   if(!active(actor))throw Error('İndirme iptal edildi.');
-   const vessel=o.vessel||(await result(db.from('vessels').select('vessel_name').eq('id',o.vessel_id).single())).vessel_name;
-   if(!active(actor))throw Error('İndirme iptal edildi.');
-   const sh=shifts.find(s=>s.id===selected),scope=sh?'Vardiya_'+photoStamp89(sh.start_time):selected==='unassigned'?'Vardiyaya_Baglanamayanlar':'Tum_Vardiyalar';
-   save85(photoSafe89(vessel)+'_'+(date?date+'_':'')+scope+'_Fotograflar.zip',zip85(parts));
-   feedback.textContent=parts.length+' benzersiz fotoğraf ZIP olarak hazırlandı.'+(duplicates?' '+duplicates+' mükerrer fotoğraf çıkarıldı.':'');
-  }catch(e){feedback.textContent=e.message||'İndirme tamamlanamadı.'}finally{btn.textContent=label;select.disabled=choose.disabled=false}
- });
- return btn;
+   if(mode==='folder'){
+    // User explicitly chooses a local folder; unique subfolder avoids overwriting other downloads.
+    const base=await window.showDirectoryPicker({mode:'readwrite'});
+    if(!active(actor))throw Error('İndirme durduruldu.');
+    if(!await initialize())return;
+    folder=await base.getDirectoryHandle(photoSafe89(job.prefix,96)+'_'+photoStamp89(new Date().toISOString())+'_'+crypto.randomUUID().slice(0,8),{create:true});
+   }else if(!job){if(!await initialize())return}
+   if(folder){
+    while(job&&alive()){await prepare();if(job?.ready)await writeReady()}
+   }else await prepare();
+  }catch(e){
+   if(e.name==='AbortError'&&!job)feedback.textContent='Klasör seçimi iptal edildi.';
+   else if(e.name==='NotAllowedError'&&!job)feedback.textContent='Klasöre yazma izni alınamadı. Parçalı ZIP indirmeyi kullanabilirsiniz.';
+   else{feedback.textContent=e.message||'İndirme tamamlanamadı.';if(folder){folder=null;feedback.textContent+=' · Hazır paketleri butonla indirebilirsiniz.'}}
+  }finally{busy=false;if(stopped){job=null;folder=null;stopped=false;feedback.textContent='İndirme durduruldu. Tamamlanan paketler bilgisayarınızda kalır.'}redraw()}
+ }
+ btn.onclick=()=>{
+  if(busy)return;
+  if(job?.ready){
+   if(!alive())return;
+   const p=job.ready;save85(p.name,p.blob);job.saved++;job.ready=null;
+   // Scope snapshot retained, no second automatic browser download.
+   if(job.cursor>=job.items.length&&!job.pending&&!job.batch.length){done();return}
+  }
+  run('manual');
+ };
+ folderBtn.onclick=()=>run('folder');again.onclick=()=>run('manual');
+ cancel.onclick=()=>{stopped=true;if(!busy){job=null;folder=null;stopped=false;feedback.textContent='İndirme durduruldu. Tamamlanan paketler bilgisayarınızda kalır.'}redraw()};
+ redraw();return btn;
 }
 
 function staff85(shifts,ops,vs,people,plans){
