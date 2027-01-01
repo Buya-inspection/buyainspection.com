@@ -1244,7 +1244,7 @@ function board75(root,ops,vs,files,checks,staff,profiles,customers){
   items.push({op:o,node:card,zone,get text(){return [label80(o,vs),company,o.cargo75].join(' ')}});
   const actions=el('div',undefined,card);actions.className='actions80';
   if(oneoff102(o)){el('p','Tek seferlik iş · Sadece personel giriş/çıkış ve vardiya süresi',card).className='muted';action(actions,'Personel takibi',()=>adminTally101(o.id));action(actions,'Personel ata',()=>assign102(o.id)).className='secondary78';action(actions,'İşi bitir',()=>finishOneoff102(o.id,o.vessel+' · '+company)).className='secondary78';continue;}
-  if(owner78()&&o.service_type==='Pre-Loading'&&o.mode85!=='sgs'&&open80(o))action(actions,'Yük türleri / Ek yük',()=>cargoEditor113(o));action(actions,'Günlük takip ve rapor',()=>view85(o.id));if(owner78()&&staffOnly101(o))action(actions,'Vardiya teyitleri',()=>adminTally101(o.id)).className='secondary78';if(owner78()&&open80(o)&&o.mode85!=='sgs')action(actions,'Operasyon girişi',()=>access88(o)).className='secondary78';if(owner78())action(actions,'Finans',()=>finance86('bills71',o.id)).className='secondary78';action(actions,pending?'Onay bekleyen dosya · '+pending:'Dosyaları incele',()=>operationDetail(o,true));
+  if(owner78()&&o.service_type==='Pre-Loading'&&o.mode85!=='sgs'&&open80(o))action(actions,'Yük türleri / Ek yük',()=>cargoEditor113(o));if(owner78()&&!o.archive_at93&&o.mode85!=='sgs')action(actions,'Saatleri düzenle',()=>editTimes114(o.id)).className='secondary78';action(actions,'Günlük takip ve rapor',()=>view85(o.id));if(owner78()&&staffOnly101(o))action(actions,'Vardiya teyitleri',()=>adminTally101(o.id)).className='secondary78';if(owner78()&&open80(o)&&o.mode85!=='sgs')action(actions,'Operasyon girişi',()=>access88(o)).className='secondary78';if(owner78())action(actions,'Finans',()=>finance86('bills71',o.id)).className='secondary78';action(actions,pending?'Onay bekleyen dosya · '+pending:'Dosyaları incele',()=>operationDetail(o,true));
   if(o.mode85!=='sgs')chatLink79(actions,o.id);
   action(actions,'Personel ata',async()=>{
    await navigate('assignments');
@@ -1278,7 +1278,7 @@ function board75(root,ops,vs,files,checks,staff,profiles,customers){
  const review=ops.filter(review93).sort((a,b)=>Date.parse(b.operation_end_time||b.created_at)-Date.parse(a.operation_end_time||a.created_at));
  const waiting=el('section',undefined,panel);waiting.className='board80';el('h3','Final kontrolü · Arşiv bekleyen gemiler ('+review.length+')',waiting);
  if(!review.length)el('p','Final kontrolünde gemi yok.',waiting).className='muted';
- for(const x of review){const o={...x,vessel:vs.find(v=>v.id===x.vessel_id)?.vessel_name||'Gemi'},card=el('section',undefined,waiting);card.className='card op80';el('h3',o.vessel,card);el('p',[o.port,o.service_type,state93(o),o.operation_end_time?'Bitiş '+stamp93(o.operation_end_time):'Bitiş saati yok'].filter(Boolean).join(' · '),card);if(oneoff102(o)){el('p',tallyName101(o)+' · Tek seferlik personel işi',card).className='muted';const a=el('div',undefined,card);a.className='actions80';action(a,'Personel takibi',()=>adminTally101(o.id));reviewActions93(a,o,{final:false});continue;}const missing=checks.filter(c=>c.operation_id===o.id&&!c.is_completed).length;el('p',missing+' açık kontrol maddesi · '+(o.tons75??'—')+' MT · '+(o.pieces75??'—')+' adet',card).className='muted';const actions=el('div',undefined,card);actions.className='actions80';action(actions,'Eksikleri ve saatleri kontrol et',()=>operationDetail(o,true));reviewActions93(actions,o)}
+ for(const x of review){const o={...x,vessel:vs.find(v=>v.id===x.vessel_id)?.vessel_name||'Gemi'},card=el('section',undefined,waiting);card.className='card op80';el('h3',o.vessel,card);el('p',[o.port,o.service_type,state93(o),o.operation_end_time?'Bitiş '+stamp93(o.operation_end_time):'Bitiş saati yok'].filter(Boolean).join(' · '),card);if(oneoff102(o)){el('p',tallyName101(o)+' · Tek seferlik personel işi',card).className='muted';const a=el('div',undefined,card);a.className='actions80';action(a,'Personel takibi',()=>adminTally101(o.id));reviewActions93(a,o,{final:false});continue;}const missing=checks.filter(c=>c.operation_id===o.id&&!c.is_completed).length;el('p',missing+' açık kontrol maddesi · '+(o.tons75??'—')+' MT · '+(o.pieces75??'—')+' adet',card).className='muted';const actions=el('div',undefined,card);actions.className='actions80';if(owner78()&&o.mode85!=='sgs')action(actions,'Saatleri düzenle',()=>editTimes114(o.id)).className='secondary78';action(actions,'Eksikleri ve saatleri kontrol et',()=>operationDetail(o,true));reviewActions93(actions,o)}
  action(panel,'Tüm verileri yenile',()=>navigate('home')).className='link';
 }
 // rev107 · monthly personnel exports and manager-approved monthly rest calendar.
@@ -2228,7 +2228,7 @@ function jobs83(rows,refs){
    editor83(card,o);
    if(open80(o))tracking76(card,o,true);
    const actions=el('div',undefined,card);actions.className='actions80';
-   if(owner78()&&o.service_type==='Pre-Loading'&&o.mode85!=='sgs'&&open80(o))action(actions,'Yük türleri / Ek yük',()=>cargoEditor113(o));action(actions,'Günlük takip ve rapor',()=>view85(o.id));if(owner78()&&staffOnly101(o))action(actions,'Vardiya teyitleri',()=>adminTally101(o.id)).className='secondary78';if(owner78()&&open80(o)&&o.mode85!=='sgs')action(actions,'Operasyon girişi',()=>access88(o)).className='secondary78';if(owner78())action(actions,'Finans',()=>finance86('bills71',o.id)).className='secondary78';action(actions,'Gemi ve test saatleri',()=>operationDetail(o));
+   if(owner78()&&o.service_type==='Pre-Loading'&&o.mode85!=='sgs'&&open80(o))action(actions,'Yük türleri / Ek yük',()=>cargoEditor113(o));if(owner78()&&!o.archive_at93&&o.mode85!=='sgs')action(actions,'Saatleri düzenle',()=>editTimes114(o.id)).className='secondary78';action(actions,'Günlük takip ve rapor',()=>view85(o.id));if(owner78()&&staffOnly101(o))action(actions,'Vardiya teyitleri',()=>adminTally101(o.id)).className='secondary78';if(owner78()&&open80(o)&&o.mode85!=='sgs')action(actions,'Operasyon girişi',()=>access88(o)).className='secondary78';if(owner78())action(actions,'Finans',()=>finance86('bills71',o.id)).className='secondary78';action(actions,'Gemi ve test saatleri',()=>operationDetail(o));
    action(actions,'Dosyaları incele',()=>operationDetail(o,true)).className='secondary78';reviewActions93(actions,o);
    if(refs.openShifts.some(h=>h.operation_id===o.id))el('small','Açık vardiya var. Çıkış fotoğrafı bekleniyor.',actions);
    else remove83(actions,o);
@@ -3072,6 +3072,44 @@ function phaseData95(o,phase,en=false){
  if(phase.lashing_start&&phase.lashing_end){const d=duration94(phase.lashing_start,phase.lashing_end,en);if(d)durationRows.push([en?'Lashing period (elapsed)':'Lashing süresi (brüt)',d])}
  return [...(rows.length?[{name:en?'Loading and lashing milestones':'Yükleme ve lashing saatleri',head:en?['Milestone','Local time (UTC+03:00)']:['Aşama','Türkiye saati'],rows}]:[]),...(durationRows.length?[{name:en?'Loading and lashing duration':'Yükleme ve lashing süreleri',head:en?['Period','Elapsed time']:['Dönem','Geçen süre'],rows:durationRows}]:[])]
 }
+
+async function editTimes114(id){
+ if(!owner78())return;
+ const actor=me,token=++generation,root=el('div');$('#content').replaceChildren(root);$('#title').textContent='Saatleri düzenle';
+ action(root,'Operasyonlara dön',()=>navigate('home')).className='secondary78';
+ try{
+  const o=await result(db.from('operations').select('*').eq('id',id).single());
+  o.vessel=(await result(db.from('vessels').select('vessel_name').eq('id',o.vessel_id).single())).vessel_name;
+  if(token!==generation||actor!==me||!owner78())return;
+  el('h2',o.vessel+' · '+o.port+' · '+ref80(o),root);
+  el('p','Yalnızca şirket sahibi düzenleyebilir. Mevcut gerçek kayıt ve düzeltme geçmişi korunur. Türkiye saati (UTC+03:00).',root).className='muted';
+  if(o.archive_at93||o.status==='cancelled'){el('p','Operasyonu önce arşivden geri açın.',root);return;}
+  reviewActions93(root,o,{final:false});
+  timeline78(root,o);
+  if(o.mode85!=='sgs')foldTests81(root,o).open=true;
+  const events=el('section',undefined,root);events.className='picker81';
+  el('h3','Yükleme duruşu / devamı · olay saatleri',events);
+  if(o.mode85==='sgs'){el('p','Sadece personel takibi.',events);return;}
+  const date=el('input',undefined,el('label','Tarih filtresi (TR)',events));date.type='date';
+  const rowsBox=el('div',undefined,events),notice=feedback77(events);
+  let rows=await byOp85('activity85',id);
+  if(token!==generation||me!==actor||!root.isConnected)return;
+  function draw(){rowsBox.replaceChildren();const filtered=rows.filter(r=>!date.value||day85(r.at85)===date.value).sort((a,b)=>Date.parse(b.at85)-Date.parse(a.at85));if(!filtered.length)el('p','Kayıt yok.',rowsBox);
+   for(const r of filtered){const row=el('div',undefined,rowsBox);row.className='line80';el('span',[display78(r.at85),states85[r.state]?.[0]||r.state,r.detail].filter(Boolean).join(' · '),row);
+    action(row,'Saati düzelt',()=>edit(r,row)).className='secondary78';}}
+  function edit(r,row){if(!owner78()||me!==actor)return;rowsBox.querySelector('form')?.remove();const f=el('form',undefined,row);f.className='setTime78';
+   const at=field75(f,'Gerçek tarih ve saat (TR)','event114','datetime-local',localInput78(r.at85));at.step='60';
+   const b=el('button','Düzeltmeyi kaydet',f);b.type='submit';action(f,'Vazgeç',()=>f.remove()).className='secondary78';
+   f.onsubmit=async e=>{e.preventDefault();if(b.disabled||!owner78()||me!==actor)return;const stamp=at.value+':00+03:00';
+    if(!at.value||!Number.isFinite(Date.parse(stamp))||Date.parse(stamp)>Date.now()+60000)return notice('Geçerli geçmiş saat girin.');
+    if(!confirm(o.vessel+' · '+(states85[r.state]?.[0]||r.state)+'\n'+display78(r.at85)+' → '+display78(stamp)+' TR. Kaydedilsin mi?'))return;
+    b.disabled=true;try{await result(db.rpc('owner_correct_event114',{p_op:id,p_kind:'activity',p_id:r.id,p_old:r.at85,p_new:stamp}));rows=await byOp85('activity85',id);if(root.isConnected&&me===actor){draw();notice('Saat düzeltildi. Önceki kayıt denetim geçmişinde saklandı.',true)}}catch(err){notice(err.message)}finally{b.disabled=false}
+   };
+  }
+  date.onchange=draw;draw();
+ }catch(e){if(root.isConnected)el('p',e.message,root)}
+}
+
 async function phasePanel95(host,o,staff=false){
  if(o.mode85==='sgs'||!['Pre-Loading','Tally','Pre-Discharge','Lashing'].includes(o.service_type)&&!o.cargo75||!['admin','staff'].includes(me?.role))return;
  const actor=me,box=el('section',undefined,host);box.className='picker81';
@@ -3556,7 +3594,7 @@ async function view85(id){
  o.vessel=(await result(db.from('vessels').select('vessel_name').eq('id',o.vessel_id).single())).vessel_name;
  if(token!==generation)return;if(owner78()&&oneoff102(o))return adminTally101(o.id);
  el('h2',[o.vessel,o.port,o.service_type,reference83(o)||ref80(o)].join(' · '),root);
- action(root,'Kontrol listesi ve saatler',()=>operationDetail(o,true));if(owner78()&&staffOnly101(o))action(root,'Müşteri vardiya teyitleri',()=>adminTally101(o.id)).className='secondary78';reviewActions93(root,o);if(owner78()&&open80(o)&&o.mode85!=='sgs')action(root,'Operasyon girişi',()=>access88(o)).className='secondary78';
+ action(root,'Kontrol listesi ve saatler',()=>operationDetail(o,true));if(owner78()&&!o.archive_at93&&o.mode85!=='sgs')action(root,'Saatleri düzenle',()=>editTimes114(id));if(owner78()&&staffOnly101(o))action(root,'Müşteri vardiya teyitleri',()=>adminTally101(o.id)).className='secondary78';reviewActions93(root,o);if(owner78()&&open80(o)&&o.mode85!=='sgs')action(root,'Operasyon girişi',()=>access88(o)).className='secondary78';
  if(open80(o)&&owner78()&&o.mode85!=='sgs')await mail85(root,o).catch(e=>el('p',e.message,root));
  const date=el('input',undefined,el('label','Tarih · Türkiye saati',root));date.type='date';
  action(root,'Tüm tarihler',()=>{date.value='';draw()}).className='secondary78';
