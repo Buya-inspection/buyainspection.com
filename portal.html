@@ -1059,6 +1059,47 @@ function board75(root,ops,vs,files,checks,staff,profiles,customers){
 }
 // rev107 · monthly personnel exports and manager-approved monthly rest calendar.
 const restKind107='monthly_rest107', restTarget107=8, shiftTarget107=22;
+// rev108 · 15th–14th pay cycle, separate report and four rest days per half.
+const special108=s=>s?.employment_type==='monthly'&&Number(s.pay_cycle_day108)===15;
+const half108=d=>Number(d.slice(8,10))<=14?0:1;
+function halfCount108(dates){const counts=[0,0];for(const d of dates)counts[half108(d)]++;return counts}
+function canRest108(s,dates,d){return dates.size<restTarget107&&(!special108(s)||halfCount108(dates)[half108(d)]<4)}
+function payRange108(m){
+ if(!monthDays107(m).length)return null;
+ const [y,n]=m.split('-').map(Number);
+ const prev=new Date(Date.UTC(y,n-2,15)).toISOString().slice(0,7);
+ return {from:prev+'-15',through:m+'-14',pay:m+'-15',previous:prev,month:m};
+}
+function defaultPayMonth108(){const now=today107();if(Number(now.slice(8))<=15)return now.slice(0,7);const [y,m]=now.slice(0,7).split('-').map(Number);return new Date(Date.UTC(y,m,15)).toISOString().slice(0,7)}
+function cycleStats108(s,shifts,leaves,m){
+ const t=payRange108(m);if(!t)return null;
+ const hs=shifts.filter(h=>h.staff_id===s.id&&shiftDay107(h)>=t.from&&shiftDay107(h)<=t.through&&!['rejected','cancelled'].includes(h.status));
+ const a=hs.filter(closed107),open=hs.filter(h=>h.start_time&&!closed107(h)),days=new Set(hs.filter(h=>h.start_time).map(shiftDay107));
+ const prev=approvedDays107(leaves,s.id,t.previous).filter(d=>d>=t.from),curr=approvedDays107(leaves,s.id,m).filter(d=>d<=t.through);
+ return {...t,hs,completed:a.length,days:days.size,open:open.length,minutes:a.reduce((n,h)=>n+hours107(h),0),prev,curr};
+}
+function cycleWorkbook108(s,m,shifts,ops,vs,people,plans,leaves){
+ const a=cycleStats108(s,shifts,leaves,m),name=people.get(s.id)||'Personel';
+ const summary=[['Personel','Dönem başlangıcı (TR)','Hesap kesimi (TR)','Planlanan ödeme tarihi','Çalışılan gün','Kapalı vardiya','Açık / eksik vardiya','Kapalı saat','Vardiya hedefi','Kalan vardiya','Hedef üstü vardiya','İlk ay tatil (15–son)','İkinci ay tatil (1–14)','Toplam planlı tatil','Planlanması kalan','Kayıttaki aylık ücret (TL)','Not'],[name,a.from,a.through,a.pay,a.days,a.completed,a.open,Math.round(a.minutes/60*100)/100,22,Math.max(0,22-a.completed),Math.max(0,a.completed-22),a.prev.length,a.curr.length,a.prev.length+a.curr.length,Math.max(0,4-a.prev.length)+Math.max(0,4-a.curr.length),s.monthly_salary==null?'':Number(s.monthly_salary),'Fiilî giriş tarihi esas; maaş kaydı/ödeme onayı değildir.']];
+ const detail=[['Personel','Gemi','Liman','Hizmet','Dosya','Plan giriş','Plan çıkış','Fiilî giriş TR','Fiilî çıkış TR','Dakika','Durum']];
+ for(const h of a.hs.sort((x,y)=>String(x.start_time||x.shift_date).localeCompare(String(y.start_time||y.shift_date)))){const o=ops.find(x=>x.id===h.operation_id),p=plans.find(x=>x.id===h.plan82);detail.push([name,vs.find(x=>x.id===o?.vessel_id)?.vessel_name,o?.port,o?.service_type,o?.file_no83,tr75(p?.starts_at),tr75(p?.ends_at),tr75(h.start_time),tr75(h.end_time),closed107(h)?hours107(h):'',closed107(h)?'Kapalı':h.start_time?'Açık / eksik':'Giriş yok'])}
+ const holiday=[['Personel','Tarih','Dilim','Durum','Çakışma']];for(const [list,label] of [[a.prev,'15–ay sonu'],[a.curr,'1–14']])for(const d of list)holiday.push([name,d,label,'Planlı dinlenme',conflictDay107(d,s.id,shifts,plans,leaves)||'—']);
+ return xlsx107([{name:'Hesap Özeti',rows:summary},{name:'Vardiyalar',rows:detail},{name:'Tatil Planı',rows:holiday}]);
+}
+function cyclePanel108(root,staff,shifts,ops,vs,people,plans,leaves){
+ const special=staff.filter(s=>special108(s));if(!special.length)return;
+ const card=el('section',undefined,root);card.className='card';el('h3','Ayrı hesap dönemi · 15–14',card);
+ el('p','Ödeme ayını seçin. Ayın 14’ü hesap kesimi, 15’i planlanan ödeme günü. Genel takvim ayı raporundan ayrıdır.',card).className='muted';
+ const pick=monthInput107(card,defaultPayMonth108());pick.closest?.('label')?.firstChild && (pick.closest('label').firstChild.textContent='Ödeme ayı');
+ const box=el('div',undefined,card);
+ function draw(){box.replaceChildren();const m=pick.value;if(!payRange108(m))return;
+ for(const s of special){const a=cycleStats108(s,shifts,leaves,m),name=people.get(s.id)||'Personel';
+ el('strong',name+' · '+a.from+' – '+a.through+' · Ödeme '+a.pay,box);el('p',a.days+' giriş günü · '+a.completed+' / 22 kapalı vardiya · '+a.open+' açık/eksik · '+(a.minutes/60).toFixed(2)+' saat',box);
+ el('p','Tatil: '+a.prev.length+'/4 (önceki ayın 15–sonu) + '+a.curr.length+'/4 (ödeme ayı 1–14) = '+(a.prev.length+a.curr.length)+'/8',box);
+ action(box,name+' · Dönem Excel indir',()=>save85('BuYa-'+name+'-Hesap-'+m+'-15-14.xlsx',cycleWorkbook108(s,m,shifts,ops,vs,people,plans,leaves)));}}
+ pick.onchange=draw;draw();
+}
+
 const day107=t=>{const x=typeof t==='number'?t:Date.parse(t);return Number.isFinite(x)?new Date(x+10800000).toISOString().slice(0,10):''};
 const today107=()=>day107(Date.now());
 function monthDays107(m){
@@ -1118,7 +1159,7 @@ function monthExportPanel107(root,staff,shifts,ops,vs,people,plans,leaves){
  function draw(){body.replaceChildren();const m=pick.value;b.disabled=!monthDays107(m).length;info.textContent=labelMonth107(m)+' · TR giriş tarihi esas alınır; gece vardiyası başladığı aya aittir. Açık/eksik süreler tamamlanan saate eklenmez.';
  if(b.disabled)return;const a=staff.filter(s=>s.is_active||shifts.some(h=>h.staff_id===s.id&&shiftDay107(h).startsWith(m))).map(s=>{const q=personStats107(s,shifts,leaves,m),mon=s.employment_type==='monthly';return {name:people.get(s.id)||'Personel',days:q.days,shift:q.completed+(mon?' / '+shiftTarget107:''),open:q.open,hour:(q.minutes/60).toFixed(2),rest:mon?q.rest.length+' / '+restTarget107:'—'}});
  tableRows(a,body,[['name','Personel'],['days','Gün'],['shift','Kapalı vardiya'],['open','Açık/eksik'],['hour','Saat'],['rest','Planlı tatil']]);}
- pick.onchange=draw;draw();
+ pick.onchange=draw;draw();cyclePanel108(root,staff,shifts,ops,vs,people,plans,leaves);
 }
 function staffRest107(root,leaves){
  const card=el('section',undefined,root);card.className='card';el('h3','Planlanan tatil günlerim',card);const m=monthInput107(card),list=el('div',undefined,card);
@@ -1128,7 +1169,7 @@ function staffRest107(root,leaves){
 async function monthlyRestPlanner107(root){
  if(!owner78())throw Error('Yalnız şirket sahibi tatil planlayabilir.');
  const actor=me;
- const [staff,profiles,shifts,plans,leaves]=await Promise.all([all68('staff','id,profile_id,employment_type,is_active'),all68('profiles','id,full_name'),all68('shifts','id,staff_id,start_time,end_time,status,shift_date'),all68('shift_plans82','id,staff_id,starts_at,ends_at,status'),all68('leave_requests','id,staff_id,start_date,end_date,status,leave_type')]);
+ const [staff,profiles,shifts,plans,leaves]=await Promise.all([all68('staff','id,profile_id,employment_type,is_active,pay_cycle_day108'),all68('profiles','id,full_name'),all68('shifts','id,staff_id,start_time,end_time,status,shift_date'),all68('shift_plans82','id,staff_id,starts_at,ends_at,status'),all68('leave_requests','id,staff_id,start_date,end_date,status,leave_type')]);
  if(actor!==me||!root.isConnected)return;
  const team=staff.filter(s=>s.is_active&&s.employment_type==='monthly');
  el('h2','Aylıkçı personel · Tatil planı',root);el('p','Her ay 22 tamamlanan vardiya / 8 planlı dinlenme günü hedefi. Tatil tarihini seçip kaydet; vardiya kayıtları ve maaş hesabı değişmez. Kısa aylarda 22+8 ayrı gün olmayabilir.',root).className='muted';
@@ -1141,23 +1182,23 @@ async function monthlyRestPlanner107(root){
   el('p',labelMonth107(m)+' · '+a.days+' fiilî çalışma günü · '+a.completed+'/'+shiftTarget107+' kapalı vardiya · '+a.open+' açık/eksik',panel);
   const grid=el('div',undefined,panel);grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px;margin:10px 0';
   const dates=monthDays107(m),map=new Map();
-  for(const d of dates){const conflict=conflictDay107(d,s.id,shifts,plans,leaves);const x=el('button','',grid);x.type='button';x.style.whiteSpace='normal';map.set(d,{x,conflict});x.onclick=()=>{if(chosen.has(d))chosen.delete(d);else if(chosen.size<restTarget107&&!conflict)chosen.add(d);else if(chosen.size>=restTarget107)msg('En fazla '+restTarget107+' gün seç.');refresh()}}
+  for(const d of dates){const conflict=conflictDay107(d,s.id,shifts,plans,leaves);const x=el('button','',grid);x.type='button';x.style.whiteSpace='normal';map.set(d,{x,conflict});x.onclick=()=>{if(chosen.has(d))chosen.delete(d);else if(canRest108(s,chosen,d)&&!conflict)chosen.add(d);else msg(special108(s)?'Her yarım ayda en fazla 4 tatil günü.':'En fazla 8 gün seç.');refresh()}}
   const actions=el('div',undefined,panel);actions.className='actions80';
-  action(actions,'Boş günlerden tatil öner',()=>{for(const d of [...dates].sort((a,b)=>{const wd=x=>[0,6].includes(new Date(x+'T12:00:00+03:00').getUTCDay());return Number(wd(b))-Number(wd(a))||a.localeCompare(b)})){if(chosen.size>=restTarget107)break;if(d>=today107()&&!map.get(d).conflict)chosen.add(d)}refresh()});
+  action(actions,'Boş günlerden tatil öner',()=>{for(const d of [...dates].sort((a,b)=>{const wd=x=>[0,6].includes(new Date(x+'T12:00:00+03:00').getUTCDay());return Number(wd(b))-Number(wd(a))||a.localeCompare(b)})){if(chosen.size>=restTarget107)break;if(d>=today107()&&!map.get(d).conflict&&canRest108(s,chosen,d))chosen.add(d)}refresh()});
   const save=action(actions,'Tatil planını kaydet',async()=>{if(actor!==me||!owner78())throw Error('Oturum değişti.');const next=[...chosen].sort();if(!confirm(labelMonth107(m)+' için '+next.length+' dinlenme günü kaydedilsin mi? Önceki plan güncellenecek; vardiya geçmişi korunur.'))return;
    await result(db.rpc('save_monthly_rest107',{p_staff:s.id,p_month:m+'-01',p_days:next,p_previous:initial}));
    if(actor===me&&root.isConnected){const fresh=await all68('leave_requests','id,staff_id,start_date,end_date,status,leave_type');if(actor!==me||!root.isConnected)return;leaves.splice(0,leaves.length,...fresh);draw();msg('Tatil planı kaydedildi.')}
   });
-  function refresh(){status.textContent=chosen.size+'/'+restTarget107+' gün seçili · '+Math.max(0,restTarget107-chosen.size)+' gün planlanabilir'+(dates.length<shiftTarget107+restTarget107?' · Bu ay '+dates.length+' gün.':'');
+  function refresh(){status.textContent=chosen.size+'/'+restTarget107+' gün seçili · '+(special108(s)?'1–14: '+halfCount108(chosen)[0]+'/4 · 15–son: '+halfCount108(chosen)[1]+'/4 · Hesap 14’ünde kesilir, 15’inde ödenir.':Math.max(0,restTarget107-chosen.size)+' gün planlanabilir')+(dates.length<shiftTarget107+restTarget107?' · Bu ay '+dates.length+' gün.':'');
    for(const [d,{x,conflict}] of map){const on=chosen.has(d);x.textContent=d.slice(8)+' '+new Date(d+'T12:00:00+03:00').toLocaleDateString('tr-TR',{weekday:'short',timeZone:'Europe/Istanbul'})+' · '+(on?'TATİL'+(conflict?' / '+conflict:''):conflict||'Boş');x.disabled=!!conflict&&!on;x.setAttribute('aria-pressed',String(on));x.style.background=on?'#166534':conflict?'#713f12':'';x.style.color=on||conflict?'#fff':''}
-   save.disabled=JSON.stringify([...chosen].sort())===JSON.stringify(initial)}
+   save.disabled=JSON.stringify([...chosen].sort())===JSON.stringify(initial)||(special108(s)&&halfCount108(chosen).some(n=>n>4))}
   refresh();
  }
  month.onchange=person.onchange=()=>draw();draw();
  const other=leaves.filter(r=>r.leave_type!==restKind107);if(other.length){el('h3','Diğer izin kayıtları',root);tableRows(other.map(r=>({...r,name:profiles.find(p=>p.id===staff.find(s=>s.id===r.staff_id)?.profile_id)?.full_name||'Personel'})),root,[['name','Personel'],['start_date','Başlangıç'],['end_date','Bitiş'],['status','Durum']]);}
 }
 function salaryExportMonth107(root){
- const card=el('section',undefined,root);card.className='card';el('h3','Ay bazlı maaş dışa aktarımı',card);const pick=monthInput107(card);
+ const card=el('section',undefined,root);card.className='card';el('h3','Takvim ayı maaş kayıtları',card);el('p','15–14 hesap dönemi olan personelin ayrı vardiya ve tatil dökümü Vardiyalar ekranındadır.',card).className='muted';action(card,'15–14 ayrı hesaplarına git',()=>navigate('shifts')).className='secondary78';const pick=monthInput107(card);
  action(card,'Seçili ayın Excel dosyasını indir',async()=>{if(!monthDays107(pick.value).length)throw Error('Ay seçin.');const [y,m]=pick.value.split('-').map(Number);let rows=[];for(;;){const p=await result(db.from('buya_payroll_export').select('*').eq('yil',y).eq('ay',m).order('salary_id').range(rows.length,rows.length+249));rows.push(...p);if(p.length<250)break}if(!rows.length)throw Error('Seçilen ayda maaş kaydı yok.');const keys=Object.keys(rows[0]);save85('BuYa-Maas-'+pick.value+'.xlsx',xlsx107([{name:'Aylık Maaş',rows:[keys,...rows.map(r=>keys.map(k=>r[k]))]}]));});
 }
 
@@ -1176,7 +1217,7 @@ async function shifts80(root,forStaff){
  };
  const [shifts,ops,vs,staff,profiles,plans,leaves]=await Promise.all([
   load(),all68('operations','id,vessel_id,port,service_type,status,'+timeCols81),all68('vessels','id,vessel_name'),
-  forStaff?[]:all68('staff','id,profile_id,is_active,employment_type'),forStaff?[]:all68('profiles','id,full_name'),all68('shift_plans82'),all68('leave_requests','id,staff_id,start_date,end_date,leave_type,status')
+  forStaff?[]:all68('staff','id,profile_id,is_active,employment_type,pay_cycle_day108,monthly_salary'),forStaff?[]:all68('profiles','id,full_name'),all68('shift_plans82'),all68('leave_requests','id,staff_id,start_date,end_date,leave_type,status')
  ]);
  if(actor!==me||!root.isConnected)return;
  const open=s=>s.status==='active'&&!s.end_time;
