@@ -1057,6 +1057,110 @@ function board75(root,ops,vs,files,checks,staff,profiles,customers){
  for(const x of review){const o={...x,vessel:vs.find(v=>v.id===x.vessel_id)?.vessel_name||'Gemi'},card=el('section',undefined,waiting);card.className='card op80';el('h3',o.vessel,card);el('p',[o.port,o.service_type,state93(o),o.operation_end_time?'Bitiş '+stamp93(o.operation_end_time):'Bitiş saati yok'].filter(Boolean).join(' · '),card);if(oneoff102(o)){el('p',tallyName101(o)+' · Tek seferlik personel işi',card).className='muted';const a=el('div',undefined,card);a.className='actions80';action(a,'Personel takibi',()=>adminTally101(o.id));reviewActions93(a,o,{final:false});continue;}const missing=checks.filter(c=>c.operation_id===o.id&&!c.is_completed).length;el('p',missing+' açık kontrol maddesi · '+(o.tons75??'—')+' MT · '+(o.pieces75??'—')+' adet',card).className='muted';const actions=el('div',undefined,card);actions.className='actions80';action(actions,'Eksikleri ve saatleri kontrol et',()=>operationDetail(o,true));reviewActions93(actions,o)}
  action(panel,'Tüm verileri yenile',()=>navigate('home')).className='link';
 }
+// rev107 · monthly personnel exports and manager-approved monthly rest calendar.
+const restKind107='monthly_rest107', restTarget107=8, shiftTarget107=22;
+const day107=t=>{const x=typeof t==='number'?t:Date.parse(t);return Number.isFinite(x)?new Date(x+10800000).toISOString().slice(0,10):''};
+const today107=()=>day107(Date.now());
+function monthDays107(m){
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m))return [];
+ const [y,n]=m.split('-').map(Number);if(y<2020||y>2099)return [];
+ return Array.from({length:new Date(Date.UTC(y,n,0)).getUTCDate()},(_,i)=>m+'-'+String(i+1).padStart(2,'0'));
+}
+const labelMonth107=m=>monthDays107(m).length?new Date(m+'-15T12:00:00+03:00').toLocaleDateString('tr-TR',{month:'long',year:'numeric',timeZone:'Europe/Istanbul'}):m;
+function shiftDay107(s){return s.start_time?day107(s.start_time):String(s.shift_date||'').slice(0,10)}
+function closed107(s){return !['rejected','cancelled'].includes(s.status)&&!!s.start_time&&!!s.end_time&&Date.parse(s.end_time)>Date.parse(s.start_time)}
+function hours107(s){return closed107(s)?Math.round((Date.parse(s.end_time)-Date.parse(s.start_time))/60000):0}
+function approvedDays107(leaves,id,m){return [...new Set(leaves.filter(x=>x.staff_id===id&&x.leave_type===restKind107&&x.status==='approved').flatMap(x=>monthDays107(m).filter(d=>x.start_date<=d&&x.end_date>=d)))].sort()}
+function personStats107(staff,shifts,leaves,m){
+ const h=shifts.filter(s=>s.staff_id===staff.id&&shiftDay107(s).startsWith(m)&&!['rejected','cancelled'].includes(s.status));
+ const done=h.filter(closed107), started=h.filter(s=>s.start_time), days=new Set(started.map(shiftDay107)), open=started.filter(s=>!closed107(s));
+ const rest=approvedDays107(leaves,staff.id,m);
+ return {days:days.size,completed:done.length,open:open.length,minutes:done.reduce((n,s)=>n+hours107(s),0),rest,h};
+}
+function conflictDay107(d,id,shifts,plans,leaves,now=Date.now()){
+ const a=Date.parse(d+'T00:00:00+03:00'),z=a+86400000;
+ if(shifts.some(s=>s.staff_id===id&&s.start_time&&!['rejected','cancelled'].includes(s.status)&&Date.parse(s.start_time)<z&&(s.end_time?Date.parse(s.end_time):Math.max(now,Date.parse(s.start_time)))>a))return 'Fiilî vardiya';
+ if(plans.some(p=>p.staff_id===id&&['pending','accepted'].includes(p.status)&&Date.parse(p.starts_at)<z&&Date.parse(p.ends_at)>a))return 'Planlı vardiya';
+ if(leaves.some(x=>x.staff_id===id&&x.leave_type!==restKind107&&x.status==='approved'&&x.start_date<=d&&x.end_date>=d))return 'Başka izin';
+ return '';
+}
+function monthInput107(host,value=today107().slice(0,7)){
+ const l=el('label','Ay seçin',host),x=el('input',undefined,l);x.type='month';x.value=value;x.min='2020-01';x.max='2099-12';return x;
+}
+function xlsx107(sheets){
+ const e=v=>String(v??'').replace(/[\x00-\x1f]/g,' ').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ const base='http://schemas.openxmlformats.org/',rel=base+'officeDocument/2006/relationships',sheet=base+'spreadsheetml/2006/main',mime='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+ const rs=(x)=>'<Relationships xmlns="'+base+'package/2006/relationships">'+x+'</Relationships>';
+ const R=(id,t,target)=>'<Relationship Id="'+id+'" Type="'+rel+'/'+t+'" Target="'+target+'"/>';
+ const cols=n=>{let s='';for(;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s};
+ const files=[['[Content_Types].xml','<Types xmlns="'+base+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="'+mime+'sheet.main+xml"/>'+sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="'+mime+'worksheet+xml"/>').join('')+'</Types>'],['_rels/.rels',rs(R('rId1','officeDocument','xl/workbook.xml'))],['xl/workbook.xml','<workbook xmlns="'+sheet+'" xmlns:r="'+rel+'"><sheets>'+sheets.map((s,i)=>'<sheet name="'+e(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'],['xl/_rels/workbook.xml.rels',rs(sheets.map((_,i)=>R('rId'+(i+1),'worksheet','worksheets/sheet'+(i+1)+'.xml')).join(''))]];
+ sheets.forEach(({rows},i)=>{const n=rows[0].length;files.push(['xl/worksheets/sheet'+(i+1)+'.xml','<worksheet xmlns="'+sheet+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="'+n+'" width="25" customWidth="1"/></cols><sheetData>'+rows.map((r,j)=>'<row r="'+(j+1)+'">'+r.map((v,k)=>{const addr=cols(k+1)+(j+1);return typeof v==='number'&&Number.isFinite(v)?'<c r="'+addr+'"><v>'+v+'</v></c>':'<c r="'+addr+'" t="inlineStr"><is><t xml:space="preserve">'+e(v)+'</t></is></c>'}).join('')+'</row>').join('')+'</sheetData><autoFilter ref="A1:'+cols(n)+rows.length+'"/></worksheet>'])});
+ return zip85(files);
+}
+function monthWorkbook107(month,staff,shifts,ops,vs,people,plans,leaves){
+ const p=staff.filter(s=>s.is_active||shifts.some(h=>h.staff_id===s.id&&shiftDay107(h).startsWith(month))||approvedDays107(leaves,s.id,month).length);
+ const summary=[['Ay','Personel','Ücret tipi','Çalışılan gün (giriş tarihi)','Tamamlanan vardiya','Açık/eksik vardiya','Tamamlanan saat','Vardiya hedefi','Kalan vardiya','Tatil hedefi','Planlı tatil','Kalan planlı tatil']];
+ const detail=[['Ay','Personel','Gemi','Liman','Hizmet','Dosya','Plan giriş','Plan çıkış','Fiilî giriş TR','Fiilî çıkış TR','Dakika','Durum']];
+ const holiday=[['Ay','Personel','Tatil tarihi TR','Durum','Çakışma']];
+ for(const s of p){
+  const a=personStats107(s,shifts,leaves,month),monthly=s.employment_type==='monthly',name=people.get(s.id)||'Personel';
+  summary.push([month,name,monthly?'Aylık':'Günlük',a.days,a.completed,a.open,Math.round(a.minutes/60*100)/100,monthly?shiftTarget107:'',monthly?Math.max(0,shiftTarget107-a.completed):'',monthly?restTarget107:'',a.rest.length,monthly?Math.max(0,restTarget107-a.rest.length):'']);
+  for(const h of a.h.sort((x,y)=>String(x.start_time||x.shift_date).localeCompare(String(y.start_time||y.shift_date)))){const o=ops.find(x=>x.id===h.operation_id),q=plans.find(x=>x.id===h.plan82);detail.push([month,name,vs.find(x=>x.id===o?.vessel_id)?.vessel_name,o?.port,o?.service_type,o?.file_no83,tr75(q?.starts_at),tr75(q?.ends_at),tr75(h.start_time),tr75(h.end_time),closed107(h)?hours107(h):'',closed107(h)?'Kapalı':h.start_time?'Açık / eksik':'Giriş yok'])}
+  for(const d of a.rest)holiday.push([month,name,d,'Planlı dinlenme',conflictDay107(d,s.id,shifts,plans,leaves)||'—']);
+ }
+ return xlsx107([{name:'Aylık Özet',rows:summary},{name:'Vardiyalar',rows:detail},{name:'Tatil Planı',rows:holiday}]);
+}
+function monthExportPanel107(root,staff,shifts,ops,vs,people,plans,leaves){
+ const card=el('section',undefined,root);card.className='card';el('h3','Personel · Aylık vardiya ve Excel',card);
+ const pick=monthInput107(card),info=el('p','',card),body=el('div',undefined,card);
+ const b=action(card,'Seçili ayın Excel dosyasını indir',()=>{if(!monthDays107(pick.value).length)throw Error('Ay seçin.');save85('BuYa-Personel-'+pick.value+'.xlsx',monthWorkbook107(pick.value,staff,shifts,ops,vs,people,plans,leaves))});
+ action(card,'Tatil planı',()=>navigate('leave_requests')).className='secondary78';
+ function draw(){body.replaceChildren();const m=pick.value;b.disabled=!monthDays107(m).length;info.textContent=labelMonth107(m)+' · TR giriş tarihi esas alınır; gece vardiyası başladığı aya aittir. Açık/eksik süreler tamamlanan saate eklenmez.';
+ if(b.disabled)return;const a=staff.filter(s=>s.is_active||shifts.some(h=>h.staff_id===s.id&&shiftDay107(h).startsWith(m))).map(s=>{const q=personStats107(s,shifts,leaves,m),mon=s.employment_type==='monthly';return {name:people.get(s.id)||'Personel',days:q.days,shift:q.completed+(mon?' / '+shiftTarget107:''),open:q.open,hour:(q.minutes/60).toFixed(2),rest:mon?q.rest.length+' / '+restTarget107:'—'}});
+ tableRows(a,body,[['name','Personel'],['days','Gün'],['shift','Kapalı vardiya'],['open','Açık/eksik'],['hour','Saat'],['rest','Planlı tatil']]);}
+ pick.onchange=draw;draw();
+}
+function staffRest107(root,leaves){
+ const card=el('section',undefined,root);card.className='card';el('h3','Planlanan tatil günlerim',card);const m=monthInput107(card),list=el('div',undefined,card);
+ const show=()=>{list.replaceChildren();const days=leaves.filter(r=>r.leave_type===restKind107&&r.status==='approved'&&r.start_date?.startsWith(m.value)).map(r=>r.start_date).sort();el('p',days.length?days.map(d=>new Date(d+'T12:00:00+03:00').toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Istanbul'})).join(' · '):'Bu ay için planlı tatil bulunmuyor.',list)};
+ m.onchange=show;show();
+}
+async function monthlyRestPlanner107(root){
+ if(!owner78())throw Error('Yalnız şirket sahibi tatil planlayabilir.');
+ const actor=me;
+ const [staff,profiles,shifts,plans,leaves]=await Promise.all([all68('staff','id,profile_id,employment_type,is_active'),all68('profiles','id,full_name'),all68('shifts','id,staff_id,start_time,end_time,status,shift_date'),all68('shift_plans82','id,staff_id,starts_at,ends_at,status'),all68('leave_requests','id,staff_id,start_date,end_date,status,leave_type')]);
+ if(actor!==me||!root.isConnected)return;
+ const team=staff.filter(s=>s.is_active&&s.employment_type==='monthly');
+ el('h2','Aylıkçı personel · Tatil planı',root);el('p','Her ay 22 tamamlanan vardiya / 8 planlı dinlenme günü hedefi. Tatil tarihini seçip kaydet; vardiya kayıtları ve maaş hesabı değişmez. Kısa aylarda 22+8 ayrı gün olmayabilir.',root).className='muted';
+ if(!team.length){el('p','Aktif aylıkçı personel bulunamadı.',root);return}
+ const month=monthInput107(root),lbl=el('label','Personel',root),person=el('select',undefined,lbl);
+ for(const s of team){el('option',profiles.find(p=>p.id===s.profile_id)?.full_name||'Personel',person).value=s.id}
+ const panel=el('div',undefined,root);
+ function draw(){panel.replaceChildren();const m=month.value,s=team.find(x=>x.id===person.value);if(!monthDays107(m).length||!s)return;
+  const a=personStats107(s,shifts,leaves,m),initial=a.rest.slice(),chosen=new Set(initial),status=el('p','',panel);
+  el('p',labelMonth107(m)+' · '+a.days+' fiilî çalışma günü · '+a.completed+'/'+shiftTarget107+' kapalı vardiya · '+a.open+' açık/eksik',panel);
+  const grid=el('div',undefined,panel);grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px;margin:10px 0';
+  const dates=monthDays107(m),map=new Map();
+  for(const d of dates){const conflict=conflictDay107(d,s.id,shifts,plans,leaves);const x=el('button','',grid);x.type='button';x.style.whiteSpace='normal';map.set(d,{x,conflict});x.onclick=()=>{if(chosen.has(d))chosen.delete(d);else if(chosen.size<restTarget107&&!conflict)chosen.add(d);else if(chosen.size>=restTarget107)msg('En fazla '+restTarget107+' gün seç.');refresh()}}
+  const actions=el('div',undefined,panel);actions.className='actions80';
+  action(actions,'Boş günlerden tatil öner',()=>{for(const d of [...dates].sort((a,b)=>{const wd=x=>[0,6].includes(new Date(x+'T12:00:00+03:00').getUTCDay());return Number(wd(b))-Number(wd(a))||a.localeCompare(b)})){if(chosen.size>=restTarget107)break;if(d>=today107()&&!map.get(d).conflict)chosen.add(d)}refresh()});
+  const save=action(actions,'Tatil planını kaydet',async()=>{if(actor!==me||!owner78())throw Error('Oturum değişti.');const next=[...chosen].sort();if(!confirm(labelMonth107(m)+' için '+next.length+' dinlenme günü kaydedilsin mi? Önceki plan güncellenecek; vardiya geçmişi korunur.'))return;
+   await result(db.rpc('save_monthly_rest107',{p_staff:s.id,p_month:m+'-01',p_days:next,p_previous:initial}));
+   if(actor===me&&root.isConnected){const fresh=await all68('leave_requests','id,staff_id,start_date,end_date,status,leave_type');if(actor!==me||!root.isConnected)return;leaves.splice(0,leaves.length,...fresh);draw();msg('Tatil planı kaydedildi.')}
+  });
+  function refresh(){status.textContent=chosen.size+'/'+restTarget107+' gün seçili · '+Math.max(0,restTarget107-chosen.size)+' gün planlanabilir'+(dates.length<shiftTarget107+restTarget107?' · Bu ay '+dates.length+' gün.':'');
+   for(const [d,{x,conflict}] of map){const on=chosen.has(d);x.textContent=d.slice(8)+' '+new Date(d+'T12:00:00+03:00').toLocaleDateString('tr-TR',{weekday:'short',timeZone:'Europe/Istanbul'})+' · '+(on?'TATİL'+(conflict?' / '+conflict:''):conflict||'Boş');x.disabled=!!conflict&&!on;x.setAttribute('aria-pressed',String(on));x.style.background=on?'#166534':conflict?'#713f12':'';x.style.color=on||conflict?'#fff':''}
+   save.disabled=JSON.stringify([...chosen].sort())===JSON.stringify(initial)}
+  refresh();
+ }
+ month.onchange=person.onchange=()=>draw();draw();
+ const other=leaves.filter(r=>r.leave_type!==restKind107);if(other.length){el('h3','Diğer izin kayıtları',root);tableRows(other.map(r=>({...r,name:profiles.find(p=>p.id===staff.find(s=>s.id===r.staff_id)?.profile_id)?.full_name||'Personel'})),root,[['name','Personel'],['start_date','Başlangıç'],['end_date','Bitiş'],['status','Durum']]);}
+}
+function salaryExportMonth107(root){
+ const card=el('section',undefined,root);card.className='card';el('h3','Ay bazlı maaş dışa aktarımı',card);const pick=monthInput107(card);
+ action(card,'Seçili ayın Excel dosyasını indir',async()=>{if(!monthDays107(pick.value).length)throw Error('Ay seçin.');const [y,m]=pick.value.split('-').map(Number);let rows=[];for(;;){const p=await result(db.from('buya_payroll_export').select('*').eq('yil',y).eq('ay',m).order('salary_id').range(rows.length,rows.length+249));rows.push(...p);if(p.length<250)break}if(!rows.length)throw Error('Seçilen ayda maaş kaydı yok.');const keys=Object.keys(rows[0]);save85('BuYa-Maas-'+pick.value+'.xlsx',xlsx107([{name:'Aylık Maaş',rows:[keys,...rows.map(r=>keys.map(k=>r[k]))]}]));});
+}
+
 async function shifts80(root,forStaff){
  const actor=me;
  const mine=forStaff?await active72():null;
@@ -1070,16 +1174,16 @@ async function shifts80(root,forStaff){
    if(page.length<250)return rows;
   }
  };
- const [shifts,ops,vs,staff,profiles,plans]=await Promise.all([
+ const [shifts,ops,vs,staff,profiles,plans,leaves]=await Promise.all([
   load(),all68('operations','id,vessel_id,port,service_type,status,'+timeCols81),all68('vessels','id,vessel_name'),
-  forStaff?[]:all68('staff','id,profile_id'),forStaff?[]:all68('profiles','id,full_name'),all68('shift_plans82')
+  forStaff?[]:all68('staff','id,profile_id,is_active,employment_type'),forStaff?[]:all68('profiles','id,full_name'),all68('shift_plans82'),all68('leave_requests','id,staff_id,start_date,end_date,leave_type,status')
  ]);
  if(actor!==me||!root.isConnected)return;
  const open=s=>s.status==='active'&&!s.end_time;
  shifts.sort((a,b)=>Number(open(b))-Number(open(a))||Date.parse(b.start_time)-Date.parse(a.start_time));
  if(forStaff)action(root,shifts.some(open)?'Aktif vardiyaya git':'Görevlerime git',()=>navigate('Görevlerim'));
  const people=new Map(staff.map(s=>[s.id,profiles.find(p=>p.id===s.profile_id)?.full_name]));
- if(!forStaff)action(root,'Personel Excel',()=>save85('BuYa-Vardiyalar.xlsx',staff85(shifts,ops,vs,people,plans)));plannedList82(root,plans.filter(p=>open80(ops.find(o=>o.id===p.operation_id))||shifts.some(h=>h.plan82===p.id&&open(h))),shifts,people,forStaff);
+ if(!forStaff)monthExportPanel107(root,staff,shifts,ops,vs,people,plans,leaves);else staffRest107(root,leaves);plannedList82(root,plans.filter(p=>open80(ops.find(o=>o.id===p.operation_id))||shifts.some(h=>h.plan82===p.id&&open(h))),shifts,people,forStaff);
  el('h3','Açık vardiyalar · '+shifts.filter(open).length,root);
  const filter=el('div',undefined,root),items=[];
  const states={active:'Açık',completed:'Tamamlandı',pending:'Bekliyor',confirmed:'Onaylı',rejected:'Reddedildi'};
@@ -3737,7 +3841,7 @@ async function narrow68(form){
 }
 
 const originalShow=show;
-const extraMenus={requests74:'Fotoğraf ve Evrak Talepleri',bills71:'BuYa Finans',profit71:'Gemi kârlılığı',time71:'Bitiş takibi',documents:'Personel Evrakları',expiry:'Evrak Uyarıları',shifts:'Vardiyalar',overtime_records:'Fazla Mesai',leave_requests:'İzinler',salary_records:'Maaş ve Ödemeler',notifications:'Bildirimler',survey_requests:'Survey Talepleri',operation_files:'Operasyon Dosyaları',checklist_responses:'Kontrol Listeleri'};
+const extraMenus={requests74:'Fotoğraf ve Evrak Talepleri',bills71:'BuYa Finans',profit71:'Gemi kârlılığı',time71:'Bitiş takibi',documents:'Personel Evrakları',expiry:'Evrak Uyarıları',shifts:'Vardiyalar',overtime_records:'Fazla Mesai',leave_requests:'Aylık Tatil / İzinler',salary_records:'Maaş ve Ödemeler',notifications:'Bildirimler',survey_requests:'Survey Talepleri',operation_files:'Operasyon Dosyaları',checklist_responses:'Kontrol Listeleri'};
 configs.staff.fields=[['profile_id','Mevcut kullanıcı profili','profiles',true],['position','Pozisyon'],['employment_type','Ücret tipi','employment',true],['daily_wage','Günlük ücret','number'],['monthly_salary','Aylık ücret','number'],['overtime_hourly_rate','Saatlik mesai','number']];
 configs.profiles={title:'Profiller',fields:[],cols:['full_name','role']};
 // Extend existing form options and restrict profile choices to staff.
@@ -3748,7 +3852,7 @@ function tableRows(rows,parent,cols,actions){const w=el('div',undefined,parent);
 async function openFile(path,cell){const d=await result(db.storage.from('buya-private-files').createSignedUrl(path,60));const a=el('a',cell&&me?.role==='customer'?'View file ↗':'Dosyayı aç ↗',cell||document.querySelector('dialog[open]')||$('#content'));a.href=d.signedUrl;a.target='_blank';a.rel='noopener';}
 async function documents(root,selected){const [staff,profiles,requirements,docs]=await Promise.all([query('staff'),query('profiles'),query('staff_document_requirements'),query('staff_documents')]);if(!root.isConnected)return;const form=el('form',undefined,root);function field(n,label,type,opts){const l=el('label',label,form);const x=el(opts?'select':'input',undefined,l);x.name=n;if(opts){el('option','Seçiniz',x).value='';for(const [v,s] of opts)el('option',s,x).value=v;}else x.type=type;return x;}field('staff_id','Personel','',staff.filter(s=>!selected||s.id===selected.id).map(s=>[s.id,profiles.find(p=>p.id===s.profile_id)?.full_name||s.id])).required=true;if(selected){form.elements.staff_id.value=selected.id;form.elements.staff_id.closest('label').hidden=true;}const typ=field('document_type','Evrak türü','',requirements.map(r=>[r.document_type,r.document_name]));typ.required=true;field('issue_date','Düzenleme tarihi','date');field('expiry_date','Geçerlilik tarihi','date');field('notes','Not','text');const file=field('file','Dosya','file');file.required=true;file.accept='.pdf,.jpg,.jpeg,.png';const b=el('button','Evrakı kaydet',form);form.onsubmit=async e=>{e.preventDefault();b.disabled=true;let path;try{const f=new FormData(form),req=requirements.find(r=>r.document_type===f.get('document_type')),upload=file.files[0];if(req.requires_expiry&&!f.get('expiry_date'))throw Error('Geçerlilik tarihi zorunlu.');if(upload.size>20*1024*1024)throw Error('En fazla 20 MB.');path=`staff-documents/${f.get('staff_id')}/${crypto.randomUUID()}-${upload.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;await result(db.storage.from('buya-private-files').upload(path,upload));try{await result(db.from('staff_documents').insert({staff_id:f.get('staff_id'),document_type:req.document_type,document_name:req.document_name,issue_date:f.get('issue_date')||null,expiry_date:f.get('expiry_date')||null,notes:f.get('notes')||null,file_path:path}));}catch(err){await db.storage.from('buya-private-files').remove([path]);throw err;}if(selected)await personDetail(selected);else await navigate('documents');msg('Evrak kaydedildi.');}catch(e){msg(e.message);}finally{b.disabled=false;}};tableRows(docs.filter(d=>!selected||d.staff_id===selected.id).map(d=>({...d,person:profiles.find(p=>p.id===staff.find(s=>s.id===d.staff_id)?.profile_id)?.full_name||d.staff_id})),root,[['person','Personel'],['document_name','Evrak'],['expiry_date','Son tarih']],(r,c)=>{if(r.file_path)action(c,'Görüntüle',()=>openFile(r.file_path));});}
 const colsMap={shifts:[['staff_id','Personel'],['shift_date','Tarih'],['start_time','Başlangıç'],['end_time','Bitiş'],['status','Durum']],overtime_records:[['staff_id','Personel'],['total_minutes','Dakika'],['status','Durum']],leave_requests:[['staff_id','Personel'],['start_date','Başlangıç'],['end_date','Bitiş'],['status','Durum']],salary_records:[['staff_id','Personel'],['total_pay','Toplam'],['currency','Para birimi'],['payment_status','Durum']],notifications:[['title','Başlık'],['message','Mesaj'],['created_at','Tarih']],survey_requests:[['vessel_name','Gemi'],['port','Liman'],['service_type','Hizmet'],['status','Durum']],operation_files:[['file_name','Dosya'],['customer_visible','Müşteriye açık']],checklist_responses:[['operation_id','Operasyon'],['template_id','Madde'],['is_completed','Tamamlandı'],['notes','Not']]};
-async function navigate(k){if(me.role==='admin'&&k==='staff')return manageStaff();if(me.role==='admin'&&!extraMenus[k])return originalShow(k);++generation;const root=el('div');$('#content').replaceChildren(root);$('#title').textContent=extraMenus[k]||k;msg('Yükleniyor…');try{if(k==='shifts'&&me.role==='admin')await shifts80(root,false);else if(k==='documents')await documents(root);else if(k==='expiry'){for(const [t,title] of [['buya_document_status','Geçerlilik durumu'],['buya_missing_staff_documents','Eksik evraklar']]){el('h3',title,root);const rows=await query(t);tableRows(rows,root,Object.keys(rows[0]||{}).map(x=>[x,x]));}}else if(me.role==='staff')await staffPage(k,root);else if(me.role==='customer')await customerPage(k,root);else{const rows=k==='notifications'?await readableNotes80():await query(k);tableRows(rows,root,colsMap[k],(r,c)=>{if(k==='notifications'&&r.chat_msg79&&r.user_id===me.id)action(c,'Mesajı aç',()=>routeAlert79('message',r.id));if(k==='operation_files'){action(c,'Aç',()=>photoPreview80(r.file_path,c));review75(c,r,()=>navigate(k));}if(k==='overtime_records'&&r.status==='pending')for(const s of ['approved','rejected'])action(c,s==='approved'?'Onayla':'Reddet',async()=>{await result(db.from(k).update({status:s,approved_by:me.id,approved_at:new Date().toISOString()}).eq('id',r.id).eq('status','pending'));await navigate(k);});if(k==='salary_records'){if(r.payment_status==='pending')action(c,'Onayla',async()=>{await result(db.rpc('buya_approve_salary',{p_salary_id:r.id}));await navigate(k);});if(r.payment_status==='approved')action(c,'Ödendi',async()=>{await result(db.rpc('buya_mark_salary_paid',{p_salary_id:r.id}));await navigate(k);});}});if(k==='salary_records')action(root,'Excel uyumlu CSV',async()=>{const rows=await query('buya_payroll_export');if(!rows.length)throw Error('Kayıt yok.');const keys=Object.keys(rows[0]);const esc=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';const blob=new Blob(['\ufeff'+[keys,...rows.map(r=>keys.map(k=>r[k]))].map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='BuYa-maas.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}if(root.isConnected)msg('');}catch(e){if(root.isConnected)msg(e.message);}}
+async function navigate(k){if(me.role==='admin'&&k==='staff')return manageStaff();if(me.role==='admin'&&!extraMenus[k])return originalShow(k);++generation;const root=el('div');$('#content').replaceChildren(root);$('#title').textContent=extraMenus[k]||k;msg('Yükleniyor…');try{if(k==='shifts'&&me.role==='admin')await shifts80(root,false);else if(k==='leave_requests'&&me.role==='admin')await monthlyRestPlanner107(root);else if(k==='documents')await documents(root);else if(k==='expiry'){for(const [t,title] of [['buya_document_status','Geçerlilik durumu'],['buya_missing_staff_documents','Eksik evraklar']]){el('h3',title,root);const rows=await query(t);tableRows(rows,root,Object.keys(rows[0]||{}).map(x=>[x,x]));}}else if(me.role==='staff')await staffPage(k,root);else if(me.role==='customer')await customerPage(k,root);else{const rows=k==='notifications'?await readableNotes80():await query(k);tableRows(rows,root,colsMap[k],(r,c)=>{if(k==='notifications'&&r.chat_msg79&&r.user_id===me.id)action(c,'Mesajı aç',()=>routeAlert79('message',r.id));if(k==='operation_files'){action(c,'Aç',()=>photoPreview80(r.file_path,c));review75(c,r,()=>navigate(k));}if(k==='overtime_records'&&r.status==='pending')for(const s of ['approved','rejected'])action(c,s==='approved'?'Onayla':'Reddet',async()=>{await result(db.from(k).update({status:s,approved_by:me.id,approved_at:new Date().toISOString()}).eq('id',r.id).eq('status','pending'));await navigate(k);});if(k==='salary_records'){if(r.payment_status==='pending')action(c,'Onayla',async()=>{await result(db.rpc('buya_approve_salary',{p_salary_id:r.id}));await navigate(k);});if(r.payment_status==='approved')action(c,'Ödendi',async()=>{await result(db.rpc('buya_mark_salary_paid',{p_salary_id:r.id}));await navigate(k);});}});if(k==='salary_records')salaryExportMonth107(root);}if(root.isConnected)msg('');}catch(e){if(root.isConnected)msg(e.message);}}
 async function notifications77(root){
  const list=await result(db.from('notifications').select('*').eq('user_id',me.id).order('created_at',{ascending:false}));
  tableRows(list.map(n=>({...n,created_at:tr75(n.created_at)})),root,colsMap.notifications,(r,c)=>{if(r.chat_msg79)action(c,'Mesajı aç',()=>routeAlert79('message',r.id));else if(r.title?.startsWith('Vardiya · '))action(c,'Görevlerime git',()=>navigate('Görevlerim'))});
